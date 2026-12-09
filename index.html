@@ -1789,14 +1789,112 @@ function openRentalDetails(rentalId) {
     subtitle: `${rental.id} · ${fmtDate(rental.startDate)} — ${fmtDate(rental.endDate)}`,
     body,
     size: 'wide',
-    footer: `<button class="btn" type="button" data-close>Yopish</button>${rental.status === 'active' ? `<button class="btn btn-primary" type="button" id="detailReturnBtn"><svg class="ico ico-sm"><use href="#i-check"/></svg>Qaytarish</button>` : ''}${debt > 0 ? `<button class="btn btn-accent" type="button" id="detailPayBtn"><svg class="ico ico-sm"><use href="#i-wallet"/></svg>To'lov</button>` : ''}`
+    footer: `<button class="btn" type="button" data-close>Yopish</button><button class="btn" type="button" id="detailPrintBtn"><svg class="ico ico-sm"><use href="#i-printer"/></svg>Shartnoma</button>${rental.status === 'active' ? `<button class="btn btn-primary" type="button" id="detailReturnBtn"><svg class="ico ico-sm"><use href="#i-check"/></svg>Qaytarish</button>` : ''}${debt > 0 ? `<button class="btn btn-accent" type="button" id="detailPayBtn"><svg class="ico ico-sm"><use href="#i-wallet"/></svg>To'lov</button>` : ''}`
   });
   const payBtn = $('#detailPayBtn', modal);
   const returnBtn = $('#detailReturnBtn', modal);
   const addPaymentLink = $('#detailAddPayment', modal);
+  const printBtn = $('#detailPrintBtn', modal);
   if (payBtn) payBtn.addEventListener('click', () => openPaymentForm(rental.id));
   if (returnBtn) returnBtn.addEventListener('click', () => openReturnForm(rental.id));
   if (addPaymentLink) addPaymentLink.addEventListener('click', () => openPaymentForm(rental.id));
+  if (printBtn) printBtn.addEventListener('click', () => printRentalContract(rental.id));
+}
+
+/* Shartnomani alohida oynada chop etish uchun tayyorlaydi. */
+function printRentalContract(rentalId) {
+  const rental = getRental(rentalId);
+  if (!rental) return;
+  const car = getCar(rental.carId);
+  const customer = getCustomer(rental.customerId);
+  const payments = DB.payments.filter((p) => p.rentalId === rental.id).sort((a, b) => a.date.localeCompare(b.date));
+  const total = rentalTotal(rental);
+  const paid = paidFor(rental.id);
+  const debt = Math.max(0, total - paid);
+  const paymentRows = payments.length
+    ? payments.map((p) => `<tr><td>${esc(p.id)}</td><td>${fmtDate(p.date)}</td><td>${esc(p.method)}</td><td class="num">${fmtMoney(p.amount)}</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty">To\'lov qayd etilmagan</td></tr>';
+  const win = window.open('', '_blank', 'width=920,height=1100');
+  if (!win) {
+    showToast('Brauzer chop oynasini blokladi. Ruxsat berib, qayta urinib ko\'ring.', 'Chop etish');
+    return;
+  }
+  win.document.write(`<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>${esc(rental.id)} — ijara shartnomasi</title>
+<style>
+  @page{size:A4;margin:16mm 14mm}
+  *{box-sizing:border-box}
+  body{margin:0;padding:24px 28px;font-family:"Times New Roman",serif;color:#111827;font-size:12pt;line-height:1.45}
+  @media print{body{padding:0}}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111827;padding-bottom:10px}
+  .brand{font-size:22pt;font-weight:700;letter-spacing:1px}
+  .brand small{display:block;font-size:9pt;font-weight:400;letter-spacing:.4px;color:#4b5563;margin-top:2px}
+  .meta{text-align:right;font-size:10pt;color:#374151}
+  h1{font-size:15pt;text-align:center;margin:18px 0 14px;text-transform:uppercase;letter-spacing:.4px}
+  h2{font-size:11.5pt;margin:14px 0 6px;border-bottom:1px solid #d1d5db;padding-bottom:3px}
+  table{width:100%;border-collapse:collapse;font-size:10.5pt}
+  td,th{border:1px solid #cbd5e1;padding:5px 7px;vertical-align:top}
+  th{background:#f1f5f9;text-align:left;font-weight:700}
+  .num{text-align:right;white-space:nowrap}
+  .cols{display:flex;gap:14px}
+  .col{flex:1;border:1px solid #cbd5e1;padding:8px 10px;font-size:10.5pt}
+  .col b{display:block;margin-bottom:4px}
+  .sum{display:flex;justify-content:space-between;border:1px solid #111827;padding:8px 10px;margin-top:10px;font-weight:700;font-size:11pt}
+  .sign{display:flex;justify-content:space-between;gap:30px;margin-top:34px;font-size:10.5pt}
+  .sign div{flex:1;border-top:1px solid #111827;padding-top:5px}
+  .note{margin-top:12px;font-size:9.5pt;color:#4b5563;line-height:1.45}
+  .empty{text-align:center;color:#6b7280}
+  .toolbar{text-align:right;margin-bottom:10px}
+  .toolbar button{font:inherit;padding:7px 14px;border:1px solid #111827;background:#111827;color:#fff;border-radius:5px;cursor:pointer}
+  .no-print{display:block}
+  @media print{.no-print{display:none!important}body{font-size:11.5pt}}
+</style>
+</head>
+<body>
+  <div class="toolbar no-print"><button type="button" onclick="window.print()">Chop etish</button></div>
+  <div class="head">
+    <div class="brand">AVTOIJARA<small>Avtomobil ijarasi kompaniyasi &middot; Urganch</small></div>
+    <div class="meta">Shartnoma № <b>${esc(rental.id)}</b><br>Tuzilgan sana: ${fmtDate(rental.createdAt || rental.startDate)}</div>
+  </div>
+  <h1>Avtomobil ijarasi shartnomasi</h1>
+  <div class="cols">
+    <div class="col"><b>Ijara beruvchi</b>AvtoIjara MChJ<br>Urganch sh., Al-Xorazmiy ko'chasi<br>Tel: +998 62 000 00 00</div>
+    <div class="col"><b>Ijarachi</b>${esc(customer?.fullName || '—')}<br>${esc(customer?.address || '—')}<br>Tel: ${esc(customer?.phone || '—')}<br>Pasport: ${esc(customer?.passport || '—')} &middot; Guvohnoma: ${esc(customer?.license || '—')}</div>
+  </div>
+  <h2>1. Shartnoma predmeti</h2>
+  <table>
+    <tr><th style="width:34%">Avtomobil</th><td>${esc(car ? car.brand + ' ' + car.model : '—')}, ${car?.year || ''} yil</td></tr>
+    <tr><th>Davlat raqami</th><td>${esc(car?.plate || '—')}</td></tr>
+    <tr><th>Kategoriya / uzatish</th><td>${esc(car?.category || '—')} / ${esc(car?.transmission || '—')} / ${esc(car?.fuel || '—')}</td></tr>
+    <tr><th>Kunlik ijara narxi</th><td>${fmtMoney(rental.dailyPrice)}</td></tr>
+  </table>
+  <h2>2. Ijara muddati va hisob-kitob</h2>
+  <table>
+    <tr><th>Boshlanish sanasi</th><td>${fmtDate(rental.startDate)}</td><th>Tugash sanasi</th><td>${fmtDate(rental.endDate)}</td></tr>
+    <tr><th>Ijara muddati</th><td>${rental.days} kun</td><th>Garov summasi</th><td>${fmtMoney(rental.deposit)}</td></tr>
+    <tr><th>Asosiy summa</th><td>${fmtMoney(rental.dailyPrice * rental.days)}</td><th>Kechikish / zarar</th><td>${fmtMoney((rental.lateFee || 0) + (rental.damageFee || 0))}</td></tr>
+  </table>
+  <div class="sum"><span>Yakuniy summa</span><span>${fmtMoney(total)}</span></div>
+  <div class="sum"><span>To'langan / qarz</span><span>${fmtMoney(paid)} / ${debt ? fmtMoney(debt) : '0 so\'m'}</span></div>
+  <h2>3. To'lovlar tarixi</h2>
+  <table>
+    <thead><tr><th>To'lov ID</th><th>Sana</th><th>Usul</th><th class="num">Summa</th></tr></thead>
+    <tbody>${paymentRows}</tbody>
+  </table>
+  ${rental.notes ? `<p class="note"><b>Izoh:</b> ${esc(rental.notes)}</p>` : ''}
+  <p class="note">Ijarachi avtomobilni belgilangan muddatda, texnik holati yaxshi holda qaytarishga majburiyat oladi. Kechikish yoki zarar yuz berganda summa shartnoma shartlariga muvofiq qayta hisoblanadi.</p>
+  <div class="sign">
+    <div>Ijara beruvchi: ____________________</div>
+    <div>Ijarachi: ____________________</div>
+  </div>
+</body>
+</html>`);
+  win.document.close();
+  win.focus();
+  setTimeout(() => win.print(), 400);
 }
 
 /* ---------------- Navigatsiya ---------------- */

@@ -34,6 +34,7 @@ Avtomobil ijarasi bilan shug'ullanuvchi kichik kompaniya uchun avtomobillar park
 | F-08 | Hisobot | Oylik tushum, kategoriyalar bo'yicha taqsimot, eng daromadli avtomobillar, avtopark bandligi. |
 | F-09 | Eksport | Hisobot ma'lumotlarini CSV formatida yuklab olish va chop etish uchun ko'rinish. |
 | F-10 | Demo ma'lumotlar | Ilova birinchi ochilganda 10 avtomobil, 8 mijoz, 37 ijara va 33 to'lovdan iborat demo baza yaratiladi. |
+| F-11 | Shartnoma chop etish | Ijara tafsilotlaridan A4 formatidagi shartnomani alohida oynada ochish va chop etish. |
 
 ### 1.3. Nofunksional talablar
 
@@ -154,6 +155,7 @@ Demo ma'lumotlarni tiklash: yon menyudagi **Demo ma'lumotlarni tiklash** tugmasi
 | Sahifani yangilash | Ma'lumotlar saqlanib qoladi | O'tdi |
 | Mobil ko'rinish | 390 px'da menyu va jadvallar ishlaydi | O'tdi |
 | CSV eksport | `avtoijara_hisobot_YYYY-MM-DD.csv` yuklanadi | O'tdi |
+| Shartnoma chop etish | A4 shartnoma oynasi to'lovlar bilan ochiladi | O'tdi |
 
 CI: `.github/workflows/ci.yml` — har push va PR'da `html-validate` ishlaydi.
 

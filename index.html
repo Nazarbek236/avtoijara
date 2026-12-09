@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="AvtoIjara — avtomobil ijarasi tizimi. Avtomobillar, mijozlar, ijara muddati, to'lovlar va qaytarish holatini boshqarish uchun yagona HTML ilova.">
+<title>AvtoIjara — avtomobil ijarasi tizimi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M14 38l4-10c1-3 3-4 6-4h16c3 0 5 1 6 4l4 10v9a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3v-2H23v2a3 3 0 0 1-3 3h-3a3 3 0 0 1-3-3v-9z' fill='%23f59e0b'/%3E%3Ccircle cx='23' cy='41' r='4' fill='%230f172a'/%3E%3Ccircle cx='42' cy='41' r='4' fill='%230f172a'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f3f5fa; --surface:#ffffff; --ink:#0f172a; --ink-2:#1e293b;
+    --muted:#64748b; --muted-2:#94a3b8; --line:#e5e9f1; --line-2:#eef2f8;
+    --brand:#0f172a; --brand-2:#16213a; --accent:#f59e0b; --accent-2:#fbbf24;
+    --blue:#2563eb; --blue-soft:#e8efff; --green:#16a34a; --green-soft:#e8f7ee;
+    --red:#dc2626; --red-soft:#fdecec; --purple:#7c3aed; --purple-soft:#f1ebff;
+    --amber-soft:#fff4dd; --slate-soft:#eef2f8; --radius:16px;
+    --shadow:0 1px 2px rgba(15,23,42,.04), 0 8px 24px -18px rgba(15,23,42,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    font-size:14px; line-height:1.45; -webkit-font-smoothing:antialiased;
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  .app{min-height:100vh}
+  .ico{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  .ico-sm{width:16px;height:16px}
+  .ico-lg{width:22px;height:22px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0}
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;width:252px;z-index:40;
+    display:flex;flex-direction:column;padding:22px 16px 16px;
+    background:linear-gradient(180deg,#0f172a 0%,#111c33 58%,#0b1324 100%);
+    color:#cbd5e1;overflow-y:auto;
+  }
+  .brand{display:flex;align-items:center;gap:11px;padding:0 8px 22px}
+  .brand-mark{
+    width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+    background:linear-gradient(145deg,#fbbf24,#f59e0b);color:#111827;
+    box-shadow:0 8px 22px -8px rgba(245,158,11,.75);
+  }
+  .brand-mark .ico{width:25px;height:25px;stroke-width:1.7}
+  .brand strong{display:block;color:#fff;font-size:17px;letter-spacing:.2px;line-height:1.2}
+  .brand span{display:block;font-size:11px;color:#8fa0b8;margin-top:3px;letter-spacing:.4px}
+  .nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1.4px;color:#63748d;padding:0 12px;margin:2px 0 8px}
+  .nav{display:flex;flex-direction:column;gap:3px}
+  .nav-item{
+    display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:11px;
+    background:transparent;color:#a9b7ca;font-size:13.5px;font-weight:500;text-align:left;
+    transition:background .16s ease,color .16s ease,transform .16s ease;
+  }
+  .nav-item .ico{color:#7f91a9}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+  .nav-item.active{background:linear-gradient(90deg,rgba(245,158,11,.18),rgba(245,158,11,.07));color:#fff;box-shadow:inset 3px 0 0 var(--accent)}
+  .nav-item.active .ico{color:var(--accent-2)}
+  .nav-badge{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:rgba(255,255,255,.09);color:#cbd5e1;font-size:10.5px;font-weight:700;display:grid;place-items:center}
+  .nav-item.active .nav-badge{background:rgba(245,158,11,.22);color:#fcd34d}
+  .sidebar-foot{margin-top:auto;padding-top:18px}
+  .demo-card{
+    border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
+    border-radius:13px;padding:12px;margin-bottom:10px;
+  }
+  .demo-card .demo-top{display:flex;align-items:center;gap:8px;color:#e2e8f0;font-size:11.5px;font-weight:600}
+  .demo-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.12)}
+  .demo-card p{margin:6px 0 10px;font-size:10.5px;color:#8294ab;line-height:1.45}
+  .demo-card button{
+    display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:8px;
+    border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(255,255,255,.05);color:#cbd5e1;font-size:11px;
+  }
+  .demo-card button:hover{background:rgba(255,255,255,.1);color:#fff}
+  .user-chip{display:flex;align-items:center;gap:10px;padding:10px 8px;border-top:1px solid rgba(255,255,255,.07)}
+  .avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#0f172a;background:linear-gradient(145deg,#fcd34d,#f59e0b);flex:0 0 auto}
+  .avatar.blue{background:linear-gradient(145deg,#93c5fd,#3b82f6);color:#fff}
+  .avatar.green{background:linear-gradient(145deg,#86efac,#22c55e);color:#064e3b}
+  .avatar.purple{background:linear-gradient(145deg,#c4b5fd,#8b5cf6);color:#fff}
+  .avatar.pink{background:linear-gradient(145deg,#f9a8d4,#ec4899);color:#fff}
+  .avatar.teal{background:linear-gradient(145deg,#5eead4,#14b8a6);color:#134e4a}
+  .avatar.orange{background:linear-gradient(145deg,#fdba74,#f97316);color:#fff}
+  .user-chip strong{display:block;font-size:12px;color:#e2e8f0;font-weight:600}
+  .user-chip span{display:block;font-size:10px;color:#7f91a9;margin-top:1px}
+
+  /* ---------- Layout / topbar ---------- */
+  .main{margin-left:252px;min-height:100vh;display:flex;flex-direction:column}
+  .topbar{
+    position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:16px;
+    padding:20px 30px;background:rgba(243,245,250,.86);backdrop-filter:blur(12px);
+    border-bottom:1px solid rgba(226,232,240,.75);
+  }
+  .page-heading{min-width:0}
+  .page-heading h1{margin:0;font-size:23px;line-height:1.2;letter-spacing:-.4px;font-weight:750;color:var(--ink)}
+  .page-heading p{margin:4px 0 0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .date-chip{
+    display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);
+    background:var(--surface);border-radius:10px;font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;
+  }
+  .date-chip .ico{width:15px;height:15px;color:var(--muted-2)}
+  .mobile-menu{display:none}
+  .content{padding:22px 30px 40px;flex:1;max-width:1560px;width:100%;margin:0 auto}
+
+  /* ---------- Buttons / common ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);
+    color:var(--ink-2);font-size:12.5px;font-weight:650;white-space:nowrap;
+    transition:border-color .15s,box-shadow .15s,transform .15s,background .15s;
+  }
+  .btn:hover{border-color:#cbd5e1;box-shadow:0 4px 14px -10px rgba(15,23,42,.5)}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn-primary:hover{background:#1e293b;border-color:#1e293b;box-shadow:0 10px 24px -12px rgba(15,23,42,.65)}
+  .btn-accent{background:var(--accent);border-color:var(--accent);color:#111827}
+  .btn-accent:hover{background:#fbbf24;border-color:#fbbf24}
+  .btn-soft{background:var(--slate-soft);border-color:transparent}
+  .btn-danger-soft{background:var(--red-soft);border-color:transparent;color:var(--red)}
+  .btn-sm{padding:6px 10px;font-size:11.5px;border-radius:8px;gap:6px}
+  .icon-btn{
+    width:34px;height:34px;display:inline-grid;place-items:center;border-radius:9px;
+    border:1px solid var(--line);background:var(--surface);color:var(--muted);
+  }
+  .icon-btn:hover{color:var(--ink);border-color:#cbd5e1}
+  .icon-btn.danger:hover{color:var(--red);border-color:#fecaca;background:#fff5f5}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-head{display:flex;align-items:flex-start;gap:12px;padding:17px 18px 0}
+  .card-head h3{margin:0;font-size:14px;font-weight:700;letter-spacing:-.1px}
+  .card-head p{margin:3px 0 0;font-size:11px;color:var(--muted)}
+  .card-head .head-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .link-btn{border:0;background:transparent;color:var(--blue);font-size:11.5px;font-weight:650;padding:2px}
+  .link-btn:hover{text-decoration:underline}
+  .grid-2{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;margin-top:16px}
+  .grid-2.equal{grid-template-columns:1fr 1fr}
+  .stack{display:flex;flex-direction:column;gap:16px}
+
+  /* ---------- KPI ---------- */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .kpi{
+    position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);
+    border-radius:15px;padding:16px 16px 14px;box-shadow:var(--shadow);
+  }
+  .kpi::after{content:"";position:absolute;right:-22px;top:-28px;width:90px;height:90px;border-radius:50%;background:var(--tint,#f3f5fa);opacity:.8}
+  .kpi-top{display:flex;align-items:center;gap:10px;position:relative;z-index:1}
+  .kpi-icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--tone)}
+  .kpi-icon .ico{width:19px;height:19px}
+  .kpi-label{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.1px}
+  .kpi-value{font-size:25px;font-weight:780;letter-spacing:-.7px;margin-top:10px;line-height:1;position:relative;z-index:1}
+  .kpi-value small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:3px}
+  .kpi-foot{display:flex;align-items:center;gap:5px;margin-top:9px;font-size:10.5px;color:var(--muted);position:relative;z-index:1}
+  .trend{display:inline-flex;align-items:center;gap:3px;font-weight:700;color:var(--green)}
+  .trend.down{color:var(--red)}
+  .trend.flat{color:var(--muted)}
+  .trend .ico{width:12px;height:12px}
+
+  /* ---------- Charts ---------- */
+  .chart-body{padding:14px 18px 18px}
+  .bar-chart{display:flex;align-items:flex-end;gap:10px;height:196px;padding-top:18px}
+  .bar-item{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:7px;min-width:0}
+  .bar-value{font-size:9.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+  .bar-track{width:100%;max-width:42px;height:140px;display:flex;align-items:flex-end;border-radius:7px;background:#f5f7fb;overflow:hidden}
+  .bar-fill{width:100%;border-radius:7px 7px 3px 3px;background:linear-gradient(180deg,#93c5fd,#3b82f6);min-height:3px;transition:height .4s ease}
+  .bar-item.current .bar-fill{background:linear-gradient(180deg,#fbbf24,#f59e0b)}
+  .bar-item.current .bar-label{color:var(--ink);font-weight:700}
+  .bar-label{font-size:10px;color:var(--muted-2);font-weight:600}
+  .donut-wrap{display:flex;align-items:center;gap:24px;padding:16px 18px 22px}
+  .donut{
+    width:150px;height:150px;border-radius:50%;position:relative;flex:0 0 auto;
+    background:conic-gradient(var(--green) 0 60%,var(--accent) 60% 90%,var(--muted-2) 90% 100%);
+    display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(15,23,42,.04);
+  }
+  .donut::before{content:"";position:absolute;inset:17px;background:var(--surface);border-radius:50%}
+  .donut-center{position:relative;text-align:center}
+  .donut-center strong{display:block;font-size:27px;line-height:1;letter-spacing:-1px}
+  .donut-center span{display:block;font-size:9.5px;color:var(--muted);margin-top:4px;font-weight:600}
+  .legend{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .legend-row{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .legend-row b{margin-left:auto;color:var(--ink);font-size:12px;padding-left:14px}
+  .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
+  .dot.green{background:var(--green)} .dot.amber{background:var(--accent)} .dot.slate{background:var(--muted-2)}
+  .dot.blue{background:var(--blue)} .dot.red{background:var(--red)} .dot.purple{background:var(--purple)}
+</style>
+<style>
+  /* ---------- Tables ---------- */
+  .table-wrap{overflow-x:auto;padding:10px 12px 6px}
+  table{width:100%;border-collapse:collapse;min-width:720px}
+  thead th{
+    text-align:left;padding:9px 10px;font-size:10px;text-transform:uppercase;letter-spacing:.7px;
+    color:var(--muted-2);font-weight:700;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  tbody td{padding:11px 10px;border-bottom:1px solid var(--line-2);font-size:12px;color:var(--ink-2);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#fafbfe}
+  .cell-main{display:flex;align-items:center;gap:10px;min-width:0}
+  .cell-avatar{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:var(--car-bg,#e8efff);color:var(--car-fg,#1d4ed8);flex:0 0 auto}
+  .cell-avatar .ico{width:18px;height:18px}
+  .cell-title{font-weight:650;color:var(--ink);font-size:12px;line-height:1.3;white-space:nowrap}
+  .cell-sub{font-size:10px;color:var(--muted-2);margin-top:2px;white-space:nowrap}
+  .mono{font-family:"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:10.5px;letter-spacing:-.1px}
+  .amount{font-weight:700;color:var(--ink);white-space:nowrap}
+  .amount small{font-weight:500;color:var(--muted-2);font-size:9px;margin-left:2px}
+  .muted{color:var(--muted)}
+  .tiny{font-size:10px}
+  .nowrap{white-space:nowrap}
+  .row-actions{display:flex;align-items:center;gap:5px}
+  .act-btn{
+    width:28px;height:28px;display:inline-grid;place-items:center;border:1px solid var(--line);
+    background:#fff;border-radius:7px;color:var(--muted);
+  }
+  .act-btn:hover{color:var(--ink);border-color:#cbd5e1;background:#f8fafc}
+  .act-btn .ico{width:14px;height:14px}
+  .act-btn.danger:hover{color:var(--red);border-color:#fecaca;background:#fff5f5}
+  .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-size:9.5px;font-weight:700;white-space:nowrap;line-height:1.5}
+  .badge .dot{width:5px;height:5px}
+  .badge.success .dot{background:#22c55e}
+  .badge.warning .dot{background:#f59e0b}
+  .badge.danger .dot{background:#ef4444}
+  .badge.info .dot{background:#3b82f6}
+  .badge.muted .dot{background:#94a3b8}
+  .badge.purple .dot{background:#8b5cf6}
+  .badge.success{background:var(--green-soft);color:#15803d}
+  .badge.warning{background:var(--amber-soft);color:#b45309}
+  .badge.danger{background:var(--red-soft);color:#b91c1c}
+  .badge.info{background:var(--blue-soft);color:#1d4ed8}
+  .badge.muted{background:var(--slate-soft);color:#64748b}
+  .badge.purple{background:var(--purple-soft);color:#6d28d9}
+  .empty{padding:34px 18px;text-align:center;color:var(--muted)}
+  .empty .empty-icon{width:48px;height:48px;border-radius:14px;background:var(--slate-soft);display:grid;place-items:center;margin:0 auto 10px;color:var(--muted-2)}
+  .empty .empty-icon .ico{width:22px;height:22px}
+  .empty strong{display:block;color:var(--ink-2);font-size:12.5px;margin-bottom:3px}
+  .empty span{font-size:11px}
+
+  /* ---------- Toolbars / filters ---------- */
+  .page-toolbar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:14px}
+  .search-box{position:relative;flex:1 1 220px;max-width:340px}
+  .search-box .ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted-2)}
+  .search-box input{
+    width:100%;padding:9px 12px 9px 34px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+    font-size:12px;outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  .search-box input:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.14)}
+  .search-box input::placeholder{color:var(--muted-2)}
+  .select{
+    padding:9px 30px 9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);
+    font-size:11.5px;color:var(--ink-2);font-weight:600;outline:none;appearance:none;cursor:pointer;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;
+  }
+  .select:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.14)}
+  .toolbar-spacer{margin-left:auto}
+  .tabs{display:flex;align-items:center;gap:4px;padding:4px;background:#e9eef6;border-radius:10px;flex-wrap:wrap}
+  .tab{border:0;background:transparent;padding:6px 11px;border-radius:7px;font-size:11px;font-weight:650;color:var(--muted)}
+  .tab:hover{color:var(--ink)}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(15,23,42,.08)}
+  .tab span{display:inline-grid;place-items:center;min-width:17px;height:17px;padding:0 4px;margin-left:4px;border-radius:99px;background:#eef2f8;font-size:9px}
+  .tab.active span{background:var(--amber-soft);color:#b45309}
+
+  /* ---------- List rows (dashboard) ---------- */
+  .list{padding:8px 10px 12px;display:flex;flex-direction:column;gap:2px}
+  .list-row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:9px}
+  .list-row:hover{background:#fafbfe}
+  .list-row .cell-avatar{width:32px;height:32px}
+  .list-main{min-width:0;flex:1}
+  .list-main strong{display:block;font-size:11.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .list-main span{display:block;font-size:10px;color:var(--muted-2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .list-side{text-align:right;flex:0 0 auto}
+  .list-side strong{display:block;font-size:11px;font-weight:700}
+  .list-side span{display:block;font-size:9.5px;color:var(--muted-2);margin-top:2px}
+  .list-side .badge{margin-top:2px}
+
+  /* ---------- Report ---------- */
+  .report-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .mini-stat{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 15px;box-shadow:var(--shadow)}
+  .mini-stat span{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
+  .mini-stat strong{display:block;font-size:20px;letter-spacing:-.5px;margin-top:6px;line-height:1}
+  .mini-stat small{display:block;font-size:9.5px;color:var(--muted-2);margin-top:5px}
+  .hbar-list{display:flex;flex-direction:column;gap:13px;padding:16px 18px 20px}
+  .hbar-row .hbar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;margin-bottom:5px}
+  .hbar-top span{color:var(--muted);font-weight:600}
+  .hbar-top b{font-size:11px}
+  .hbar-track{height:7px;border-radius:99px;background:#f1f5f9;overflow:hidden}
+  .hbar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+  .hbar-fill.blue{background:linear-gradient(90deg,#93c5fd,#3b82f6)}
+  .hbar-fill.green{background:linear-gradient(90deg,#86efac,#22c55e)}
+  .report-note{font-size:10px;color:var(--muted-2);padding:0 18px 16px;line-height:1.5}
+  .top-list{padding:8px 14px 14px}
+  .top-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px solid var(--line-2)}
+  .top-item:last-child{border-bottom:0}
+  .rank{width:22px;height:22px;border-radius:7px;background:var(--slate-soft);color:var(--muted);font-size:10px;font-weight:800;display:grid;place-items:center;flex:0 0 auto}
+  .top-item:nth-child(1) .rank{background:#fef3c7;color:#b45309}
+  .top-item:nth-child(2) .rank{background:#e2e8f0;color:#475569}
+  .top-item:nth-child(3) .rank{background:#ffedd5;color:#c2410c}
+
+  /* ---------- Modal ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.46);backdrop-filter:blur(3px);
+    display:flex;align-items:flex-start;justify-content:center;padding:36px 18px;overflow-y:auto;
+    animation:fadeIn .16s ease;
+  }
+  .modal{
+    width:100%;max-width:560px;background:var(--surface);border-radius:18px;box-shadow:0 30px 80px -20px rgba(2,6,23,.55);
+    animation:slideUp .2s ease;overflow:hidden;
+  }
+  .modal.wide{max-width:760px}
+  .modal.narrow{max-width:430px}
+  .modal-head{display:flex;align-items:flex-start;gap:12px;padding:20px 22px 14px;border-bottom:1px solid var(--line-2)}
+  .modal-head h3{margin:0;font-size:17px;letter-spacing:-.3px}
+  .modal-head p{margin:4px 0 0;font-size:11px;color:var(--muted);line-height:1.45}
+  .modal-head .icon-btn{margin-left:auto;flex:0 0 auto}
+  .modal-body{padding:18px 22px;max-height:calc(100vh - 230px);overflow-y:auto}
+  .modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:14px 22px;border-top:1px solid var(--line-2);background:#fbfcfe}
+  .modal-foot .modal-note{margin-right:auto;font-size:10px;color:var(--muted-2)}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes slideUp{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+
+  /* ---------- Forms ---------- */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  .form-grid .full{grid-column:1/-1}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field label{font-size:10.5px;font-weight:700;color:var(--ink-2);letter-spacing:.1px}
+  .field label .req{color:var(--red);margin-left:2px}
+  .field input,.field select,.field textarea{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;
+    font-size:12px;outline:none;transition:border-color .15s,box-shadow .15s;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:#94a3b8;box-shadow:0 0 0 3px rgba(148,163,184,.15)}
+  .field input:disabled,.field input[readonly]{background:#f8fafc;color:var(--muted)}
+  .field textarea{resize:vertical;min-height:70px}
+  .field .hint{font-size:9.5px;color:var(--muted-2);line-height:1.4}
+  .form-section{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:3px 0 -2px;font-size:10px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted-2);font-weight:750}
+  .form-section::after{content:"";height:1px;background:var(--line-2);flex:1}
+  .summary-box{grid-column:1/-1;border:1px dashed #dbe3ef;background:#f8fafd;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:7px}
+  .summary-line{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:var(--muted)}
+  .summary-line b{color:var(--ink);font-weight:700}
+  .summary-line.total{border-top:1px solid #e2e8f0;padding-top:7px;margin-top:1px;font-size:12px;color:var(--ink);font-weight:700}
+  .summary-line.total b{font-size:14px}
+  .readonly-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:5px;background:var(--slate-soft);font-size:8.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+
+  /* ---------- Toast ---------- */
+  .toasts{position:fixed;right:20px;bottom:20px;z-index:100;display:flex;flex-direction:column;gap:8px;max-width:340px}
+  .toast{
+    display:flex;align-items:flex-start;gap:10px;padding:11px 13px;border-radius:11px;background:#0f172a;color:#e2e8f0;
+    box-shadow:0 16px 40px -12px rgba(2,6,23,.55);animation:toastIn .2s ease;font-size:11.5px;line-height:1.4;
+  }
+  .toast .toast-ico{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:rgba(255,255,255,.12)}
+  .toast .toast-ico .ico{width:12px;height:12px}
+  .toast.success .toast-ico{background:#16a34a}
+  .toast.error .toast-ico{background:#dc2626}
+  .toast.info .toast-ico{background:#2563eb}
+  .toast strong{display:block;font-size:11.5px;margin-bottom:1px}
+  .toast span{color:#94a3b8;font-size:10.5px}
+  @keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- Misc ---------- */
+  .legend-inline{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:10px;color:var(--muted)}
+  .legend-inline span{display:inline-flex;align-items:center;gap:5px}
+  .stat-strip{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:13px 18px;border-bottom:1px solid var(--line-2);background:#fbfcfe;border-radius:16px 16px 0 0}
+  .stat-strip div{font-size:10px;color:var(--muted);font-weight:600}
+  .stat-strip b{display:block;font-size:15px;color:var(--ink);letter-spacing:-.2px;margin-top:2px}
+  .page{display:none;animation:pageIn .18s ease}
+  .page.active{display:block}
+  @keyframes pageIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .sidebar-overlay{display:none}
+  .footer-note{margin-top:26px;text-align:center;font-size:10px;color:var(--muted-2)}
+  .footer-note b{color:var(--muted);font-weight:600}
+
+  /* ---------- Responsive ---------- */
+  @media (max-width:1180px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr)}
+    .grid-2{grid-template-columns:1fr}
+    .report-kpis{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:920px){
+    .sidebar{transform:translateX(-100%);transition:transform .22s ease;box-shadow:20px 0 50px rgba(2,6,23,.25)}
+    .sidebar.open{transform:none}
+    .sidebar-overlay{display:block;position:fixed;inset:0;z-index:35;background:rgba(15,23,42,.4);opacity:0;pointer-events:none;transition:opacity .2s}
+    .sidebar-overlay.show{opacity:1;pointer-events:auto}
+    .main{margin-left:0}
+    .mobile-menu{display:inline-grid}
+    .topbar{padding:14px 18px}
+    .content{padding:18px}
+    .page-heading h1{font-size:19px}
+    .date-chip{display:none}
+  }
+  @media (max-width:640px){
+    .kpi-grid{grid-template-columns:1fr 1fr;gap:10px}
+    .kpi{padding:13px}
+    .kpi-value{font-size:21px}
+    .report-kpis{grid-template-columns:1fr 1fr}
+    .form-grid{grid-template-columns:1fr}
+    .topbar-actions .btn span{display:none}
+    .topbar-actions .btn{padding:9px 10px}
+    .donut-wrap{flex-direction:column;align-items:flex-start}
+    .modal-backdrop{padding:14px 10px}
+    .modal-body{max-height:calc(100vh - 190px)}
+    .toolbar-spacer{display:none}
+    .page-toolbar .btn{flex:1 1 auto}
+    .search-box{max-width:none;flex-basis:100%}
+  }
+
+  /* ---------- Print ---------- */
+  @media print{
+    body{background:#fff}
+    .sidebar,.topbar,.page-toolbar,.no-print,.toasts,.footer-note{display:none!important}
+    .main{margin:0}
+    .content{padding:0;max-width:none}
+    .page{display:none!important}
+    .page.active{display:block!important}
+    .card,.mini-stat,.kpi{box-shadow:none;break-inside:avoid}
+    .grid-2{grid-template-columns:1fr 1fr}
+    .kpi-grid{grid-template-columns:repeat(4,1fr)}
+    .bar-chart{height:160px}
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M4 17v-4l2-5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 8l2 5v4"/><path d="M6 13h12"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/><path d="M8 6.7 9 4h6l1 2.7"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 9-9M17 6l2 2M14 9l2 2"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M20 7H5a2 2 0 0 1 0-4h13v4"/><path d="M3 5v14a2 2 0 0 0 2 2h15V7H5a2 2 0 0 0-2 2"/><path d="M16 14h.01"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m20 6-11 11-5-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+  <symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.3-6.4L21 8M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16M3 21v-5h5"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.8 2.1Z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+  <symbol id="i-id" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="11" r="2.2"/><path d="M5 16c.4-1.5 1.5-2.3 3-2.3s2.6.8 3 2.3M14 10h4M14 13h4M14 16h2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><svg class="ico"><use href="#i-car"/></svg></div>
+      <div><strong>AvtoIjara</strong><span>Boshqaruv tizimi</span></div>
+    </div>
+    <div class="nav-label">Asosiy bo'limlar</div>
+    <nav class="nav" id="mainNav">
+      <button class="nav-item active" data-page="dashboard"><svg class="ico"><use href="#i-dashboard"/></svg><span>Boshqaruv paneli</span></button>
+      <button class="nav-item" data-page="cars"><svg class="ico"><use href="#i-car"/></svg><span>Avtomobillar</span><span class="nav-badge" id="navCarsCount">0</span></button>
+      <button class="nav-item" data-page="customers"><svg class="ico"><use href="#i-users"/></svg><span>Mijozlar</span><span class="nav-badge" id="navCustomersCount">0</span></button>
+      <button class="nav-item" data-page="rentals"><svg class="ico"><use href="#i-key"/></svg><span>Ijaralar</span><span class="nav-badge" id="navRentalsCount">0</span></button>
+      <button class="nav-item" data-page="payments"><svg class="ico"><use href="#i-wallet"/></svg><span>To'lovlar</span></button>
+      <button class="nav-item" data-page="reports"><svg class="ico"><use href="#i-chart"/></svg><span>Hisobotlar</span></button>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="demo-card">
+        <div class="demo-top"><span class="demo-dot"></span>Demo ma'lumotlar</div>
+        <p>Barcha yozuvlar brauzeringizda saqlanadi. Istalgan vaqtda boshlang'ich holatga qaytarishingiz mumkin.</p>
+        <button id="resetDataBtn"><svg class="ico ico-sm"><use href="#i-refresh"/></svg>Ma'lumotlarni tiklash</button>
+      </div>
+      <div class="user-chip">
+        <div class="avatar">NO</div>
+        <div><strong>N. Ollaberganov</strong><span>Administrator</span></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-menu" id="mobileMenuBtn" aria-label="Menyu"><svg class="ico"><use href="#i-menu"/></svg></button>
+      <div class="page-heading">
+        <h1 id="pageTitle">Boshqaruv paneli</h1>
+        <p id="pageSubtitle">Avtopark, ijaralar va moliyaviy ko'rsatkichlar umumiy ko'rinishi</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="date-chip"><svg class="ico"><use href="#i-calendar"/></svg><span id="todayLabel"></span></div>
+        <button class="btn btn-primary" id="quickRentalBtn"><svg class="ico ico-sm"><use href="#i-plus"/></svg><span>Yangi ijara</span></button>
+      </div>
+    </header>
+    <main class="content">
+      <section class="page active" id="page-dashboard">
+        <div class="kpi-grid" id="kpiGrid"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div><h3>Oylik tushum dinamikasi</h3><p>Oxirgi olti oy bo'yicha qabul qilingan to'lovlar</p></div>
+              <div class="head-right"><span class="badge info" id="revenueTotalLabel">0 so'm</span></div>
+            </div>
+            <div class="chart-body"><div class="bar-chart" id="revenueChart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3>Avtopark holati</h3><p>Avtomobillarning joriy bandligi</p></div>
+              <div class="head-right"><button class="link-btn" data-goto="cars">Barchasi</button></div>
+            </div>
+            <div class="donut-wrap">
+              <div class="donut" id="fleetDonut"><div class="donut-center"><strong id="fleetTotal">0</strong><span>avtomobil</span></div></div>
+              <div class="legend" id="fleetLegend"></div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <div><h3>So'nggi ijaralar</h3><p>Eng yangi tuzilgan shartnomalar</p></div>
+              <div class="head-right"><button class="link-btn" data-goto="rentals">Barchasini ko'rish</button></div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Mijoz / Avtomobil</th><th>Davr</th><th>Summa</th><th>Holat</th></tr></thead>
+                <tbody id="recentRentalsBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div><h3>Yaqin muddatda qaytariladi</h3><p>Faol ijaralar muddati bo'yicha</p></div>
+              <div class="head-right"><span class="badge warning" id="upcomingCount">0 ta</span></div>
+            </div>
+            <div class="list" id="upcomingReturns"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="page-cars">
+        <div class="page-toolbar">
+          <div class="search-box"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="carSearch" placeholder="Marka, model yoki davlat raqami..."></div>
+          <select class="select" id="carStatusFilter">
+            <option value="all">Barcha holatlar</option>
+            <option value="available">Bo'sh</option>
+            <option value="rented">Ijarada</option>
+            <option value="maintenance">Ta'mirda</option>
+          </select>
+          <select class="select" id="carCategoryFilter">
+            <option value="all">Barcha kategoriyalar</option>
+            <option value="Ekonom">Ekonom</option>
+            <option value="Komfort">Komfort</option>
+            <option value="Biznes">Biznes</option>
+            <option value="SUV">SUV</option>
+            <option value="Elektro">Elektro</option>
+            <option value="Minivan">Minivan</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary" id="addCarBtn"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Avtomobil qo'shish</button>
+        </div>
+        <div class="card">
+          <div class="stat-strip">
+            <div>Jami avtopark<b id="carsStatTotal">0</b></div>
+            <div>Bo'sh<b id="carsStatAvailable">0</b></div>
+            <div>Ijarada<b id="carsStatRented">0</b></div>
+            <div>Ta'mirda<b id="carsStatMaintenance">0</b></div>
+            <div style="margin-left:auto;font-weight:500">O'rtacha kunlik narx<b id="carsStatAvg">0</b></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Avtomobil</th><th>Davlat raqami</th><th>Kategoriya</th><th>Kunlik narx</th><th>Yurish</th><th>Holat</th><th style="text-align:right">Amallar</th></tr></thead>
+              <tbody id="carsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="carsEmpty" style="display:none"><div class="empty-icon"><svg class="ico"><use href="#i-car"/></svg></div><strong>Avtomobil topilmadi</strong><span>Qidiruv yoki filtr shartlarini o'zgartirib ko'ring.</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-customers">
+        <div class="page-toolbar">
+          <div class="search-box"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="customerSearch" placeholder="Mijoz ismi, telefoni yoki pasporti..."></div>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary" id="addCustomerBtn"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Mijoz qo'shish</button>
+        </div>
+        <div class="card">
+          <div class="stat-strip">
+            <div>Jami mijozlar<b id="custStatTotal">0</b></div>
+            <div>Faol ijarasi bor<b id="custStatActive">0</b></div>
+            <div>Umumiy qarzdorlik<b id="custStatDebt">0</b></div>
+            <div style="margin-left:auto;font-weight:500">O'rtacha xarid<b id="custStatAvg">0</b></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Mijoz</th><th>Pasport</th><th>Haydovchilik guvohnomasi</th><th>Ijaralar</th><th>Qarzdorlik</th><th style="text-align:right">Amallar</th></tr></thead>
+              <tbody id="customersTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="customersEmpty" style="display:none"><div class="empty-icon"><svg class="ico"><use href="#i-users"/></svg></div><strong>Mijoz topilmadi</strong><span>Qidiruv so'rovini o'zgartirib ko'ring.</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-rentals">
+        <div class="page-toolbar">
+          <div class="tabs" id="rentalTabs">
+            <button class="tab active" data-tab="all">Barchasi <span id="tabAllCount">0</span></button>
+            <button class="tab" data-tab="active">Faol <span id="tabActiveCount">0</span></button>
+            <button class="tab" data-tab="overdue">Muddati o'tgan <span id="tabOverdueCount">0</span></button>
+            <button class="tab" data-tab="returned">Qaytarilgan <span id="tabReturnedCount">0</span></button>
+          </div>
+          <div class="search-box" style="margin-left:auto"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="rentalSearch" placeholder="Ijara ID, mijoz yoki avtomobil..."></div>
+          <button class="btn btn-primary" id="addRentalBtn"><svg class="ico ico-sm"><use href="#i-plus"/></svg>Yangi ijara</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Ijara</th><th>Avtomobil</th><th>Mijoz</th><th>Davr</th><th>Kun</th><th>Summa</th><th>To'langan</th><th>Holat</th><th style="text-align:right">Amallar</th></tr></thead>
+              <tbody id="rentalsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="rentalsEmpty" style="display:none"><div class="empty-icon"><svg class="ico"><use href="#i-key"/></svg></div><strong>Ijara topilmadi</strong><span>Tanlangan filtr bo'yicha yozuvlar mavjud emas.</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-payments">
+        <div class="report-kpis" style="margin-bottom:16px">
+          <div class="mini-stat"><span>Jami qabul qilingan</span><strong id="payStatTotal">0 so'm</strong><small>Barcha to'lovlar yig'indisi</small></div>
+          <div class="mini-stat"><span>Joriy oy tushumi</span><strong id="payStatMonth">0 so'm</strong><small id="payStatMonthSub">Joriy oy bo'yicha</small></div>
+          <div class="mini-stat"><span>Ochiq qarzdorlik</span><strong id="payStatDebt">0 so'm</strong><small>To'lanmagan ijara summalari</small></div>
+          <div class="mini-stat"><span>O'rtacha to'lov</span><strong id="payStatAvg">0 so'm</strong><small>Bitta operatsiya bo'yicha</small></div>
+        </div>
+        <div class="page-toolbar">
+          <div class="search-box"><svg class="ico"><use href="#i-search"/></svg><input type="search" id="paymentSearch" placeholder="To'lov ID, mijoz yoki ijara..."></div>
+          <select class="select" id="paymentMethodFilter">
+            <option value="all">Barcha usullar</option>
+            <option value="Naqd">Naqd</option>
+            <option value="Plastik karta">Plastik karta</option>
+            <option value="Bank o'tkazmasi">Bank o'tkazmasi</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary" id="addPaymentBtn"><svg class="ico ico-sm"><use href="#i-plus"/></svg>To'lov qo'shish</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>To'lov</th><th>Ijara</th><th>Mijoz</th><th>Sana</th><th>Usul</th><th>Summa</th><th>Ijara holati</th><th style="text-align:right">Amallar</th></tr></thead>
+              <tbody id="paymentsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="empty" id="paymentsEmpty" style="display:none"><div class="empty-icon"><svg class="ico"><use href="#i-wallet"/></svg></div><strong>To'lov topilmadi</strong><span>Qidiruv yoki filtrni o'zgartirib ko'ring.</span></div>
+        </div>
+      </section>
+
+      <section class="page" id="page-reports">
+        <div class="page-toolbar">
+          <div class="tabs">
+            <button class="tab active">Oxirgi 6 oy</button>
+          </div>
+          <div class="toolbar-spacer"></div>
+          <button class="btn" id="printReportBtn"><svg class="ico ico-sm"><use href="#i-printer"/></svg>Chop etish</button>
+          <button class="btn btn-primary" id="exportCsvBtn"><svg class="ico ico-sm"><use href="#i-download"/></svg>CSV yuklab olish</button>
+        </div>
+        <div class="report-kpis" id="reportKpis"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head"><div><h3>Oylik tushum</h3><p>Qabul qilingan to'lovlar asosida</p></div><div class="head-right"><span class="legend-inline"><span><i class="dot amber"></i>Joriy oy</span><span><i class="dot slate"></i>Oldingi oylar</span></span></div></div>
+            <div class="chart-body"><div class="bar-chart" id="reportRevenueChart"></div></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3>Kategoriya bo'yicha tushum</h3><p>Ijaralar summasi bo'yicha taqsimot</p></div></div>
+            <div class="hbar-list" id="categoryBars"></div>
+            <div class="report-note">Foizlar hisobot davridagi barcha yakunlangan va faol ijaralar summasiga nisbatan hisoblangan.</div>
+          </div>
+        </div>
+        <div class="grid-2 equal">
+          <div class="card">
+            <div class="card-head"><div><h3>Eng ko'p daromad keltirgan avtomobillar</h3><p>Ijara summalari bo'yicha reyting</p></div></div>
+            <div class="top-list" id="topCarsList"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h3>Avtoparkdan foydalanish</h3><p>Ijaradagi avtomobillar ulushi</p></div></div>
+            <div class="chart-body">
+              <div class="donut-wrap" style="padding:6px 0 2px">
+                <div class="donut" id="reportDonut"><div class="donut-center"><strong id="reportUtil">0%</strong><span>bandlik</span></div></div>
+                <div class="legend" id="reportLegend"></div>
+              </div>
+            </div>
+            <div class="report-note" id="reportUtilNote"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="footer-note">AvtoIjara &copy; 2026 &middot; <b>Ollaberganov Nazarbek</b> &middot; masofaviy ta'lim 236-guruh</div>
+    </main>
+  </div>
+</div>
+<div id="modalRoot"></div>
+<div class="toasts" id="toastRoot"></div>
+<script>
+/* ============================================================
+   AvtoIjara — avtomobil ijarasi tizimi
+   Yagona HTML fayl: HTML + CSS + JavaScript
+   Ma'lumotlar localStorage'da saqlanadi.
+   ============================================================ */
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[ch]));
+
+const nf = { format: (value) => String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') };
+const fmtMoney = (value) => nf.format(Math.round(Number(value) || 0)) + " so'm";
+const fmtShort = (value) => {
+  const n = Math.round(Number(value) || 0);
+  if (n >= 1000000000) return (n / 1000000000).toFixed(1).replace('.0', '') + ' mlrd';
+  if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.0', '') + ' mln';
+  if (n >= 1000) return Math.round(n / 1000) + ' ming';
+  return String(n);
+};
+const pad2 = (n) => String(n).padStart(2, '0');
+const toISO = (date) => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+const dateObj = (iso) => {
+  const [y, m, d] = String(iso).split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0, 0);
+};
+const todayISO = () => toISO(new Date());
+const addDays = (iso, days) => {
+  const d = dateObj(iso);
+  d.setDate(d.getDate() + Number(days));
+  return toISO(d);
+};
+const diffDays = (start, end) => Math.round((dateObj(end) - dateObj(start)) / 86400000);
+const fmtDate = (iso) => {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).split('-');
+  return `${d}.${m}.${y}`;
+};
+const fmtDateShort = (iso) => {
+  if (!iso) return '—';
+  const [, m, d] = String(iso).split('-');
+  return `${d}.${m}`;
+};
+const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
+const MONTHS_SHORT = ['Yan', 'Fev', 'Mar', 'Apr', 'May', 'Iyn', 'Iyl', 'Avg', 'Sen', 'Okt', 'Noy', 'Dek'];
+const monthKey = (iso) => String(iso).slice(0, 7);
+const monthLabel = (key, short = false) => {
+  const [y, m] = key.split('-').map(Number);
+  return (short ? MONTHS_SHORT[m - 1] : MONTHS[m - 1]) + ' ' + y;
+};
+const lastMonths = (count) => {
+  const now = new Date();
+  const result = [];
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    result.push({ key, label: MONTHS_SHORT[d.getMonth()], full: MONTHS[d.getMonth()] + ' ' + d.getFullYear() });
+  }
+  return result;
+};
+const initials = (name) => String(name).trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+const AVATAR_TONES = ['', 'blue', 'green', 'purple', 'pink', 'teal', 'orange'];
+const avatarTone = (seed) => {
+  let total = 0;
+  String(seed).split('').forEach((ch) => { total += ch.charCodeAt(0); });
+  return AVATAR_TONES[total % AVATAR_TONES.length];
+};
+const num = (value) => Math.max(0, Math.round(Number(value) || 0));
+
+const LS_KEY = 'avtoijara_v1';
+const DB = { cars: [], customers: [], rentals: [], payments: [] };
+
+/* ---------------- Demo ma'lumotlar ---------------- */
+function seedDb() {
+  const today = todayISO();
+  const cars = [
+    { id: 'AV-101', brand: 'Chevrolet', model: 'Cobalt', plate: '01 A 101 BA', year: 2023, category: 'Ekonom', transmission: 'Avtomat', fuel: 'Benzin', seats: 5, dailyPrice: 320000, mileage: 48200, status: 'available', color: 'blue' },
+    { id: 'AV-102', brand: 'Chevrolet', model: 'Nexia 3', plate: '01 A 214 CA', year: 2022, category: 'Ekonom', transmission: 'Mexanika', fuel: 'Benzin', seats: 5, dailyPrice: 280000, mileage: 79600, status: 'rented', color: 'green' },
+    { id: 'AV-103', brand: 'Chevrolet', model: 'Malibu 2', plate: '01 B 337 DA', year: 2024, category: 'Biznes', transmission: 'Avtomat', fuel: 'Benzin', seats: 5, dailyPrice: 650000, mileage: 21400, status: 'available', color: 'purple' },
+    { id: 'AV-104', brand: 'Chevrolet', model: 'Tracker', plate: '01 C 402 EA', year: 2024, category: 'SUV', transmission: 'Avtomat', fuel: 'Benzin', seats: 5, dailyPrice: 750000, mileage: 18900, status: 'available', color: 'orange' },
+    { id: 'AV-105', brand: 'Kia', model: 'K5', plate: '01 D 515 FA', year: 2023, category: 'Komfort', transmission: 'Avtomat', fuel: 'Benzin', seats: 5, dailyPrice: 900000, mileage: 35600, status: 'rented', color: 'teal' },
+    { id: 'AV-106', brand: 'BYD', model: 'Song Plus', plate: '01 E 628 GA', year: 2024, category: 'Elektro', transmission: 'Avtomat', fuel: 'Elektr', seats: 5, dailyPrice: 800000, mileage: 12800, status: 'available', color: 'green' },
+    { id: 'AV-107', brand: 'Toyota', model: 'Camry', plate: '01 F 741 HA', year: 2023, category: 'Biznes', transmission: 'Avtomat', fuel: 'Benzin', seats: 5, dailyPrice: 1200000, mileage: 41200, status: 'rented', color: 'blue' },
+    { id: 'AV-108', brand: 'Chevrolet', model: 'Spark', plate: '01 G 854 JA', year: 2021, category: 'Ekonom', transmission: 'Mexanika', fuel: 'Benzin', seats: 5, dailyPrice: 220000, mileage: 92800, status: 'maintenance', color: 'orange' },
+    { id: 'AV-109', brand: 'Chevrolet', model: 'Damas', plate: '01 H 967 KA', year: 2022, category: 'Minivan', transmission: 'Mexanika', fuel: 'Benzin', seats: 7, dailyPrice: 350000, mileage: 67100, status: 'available', color: 'teal' },
+    { id: 'AV-110', brand: 'Chery', model: 'Tiggo 8 Pro', plate: '01 I 180 LA', year: 2024, category: 'SUV', transmission: 'Avtomat', fuel: 'Benzin', seats: 7, dailyPrice: 950000, mileage: 15300, status: 'available', color: 'purple' }
+  ];
+
+  const customers = [
+    { id: 'MI-201', fullName: 'Aziz Karimov', phone: '+998 90 123 45 67', passport: 'AB 1234567', license: 'AA 7654321', address: 'Toshkent sh., Chilonzor tumani', registeredAt: '2024-03-12' },
+    { id: 'MI-202', fullName: 'Malika Yusupova', phone: '+998 91 234 56 78', passport: 'AC 2345678', license: 'AB 8765432', address: 'Toshkent sh., Yunusobod tumani', registeredAt: '2024-05-27' },
+    { id: 'MI-203', fullName: 'Bekzod Rahimov', phone: '+998 93 345 67 89', passport: 'AD 3456789', license: 'AC 9876543', address: 'Samarqand sh., Registon ko\'chasi', registeredAt: '2024-08-03' },
+    { id: 'MI-204', fullName: 'Nilufar Abdullayeva', phone: '+998 94 456 78 90', passport: 'AE 4567890', license: 'AD 1987654', address: 'Buxoro sh., Mustaqillik ko\'chasi', registeredAt: '2024-09-18' },
+    { id: 'MI-205', fullName: 'Sardor Toshmatov', phone: '+998 97 567 89 01', passport: 'AF 5678901', license: 'AE 2198765', address: 'Toshkent sh., Mirzo Ulug\'bek tumani', registeredAt: '2025-01-15' },
+    { id: 'MI-206', fullName: 'Zilola Ergasheva', phone: '+998 88 678 90 12', passport: 'AG 6789012', license: 'AF 3219876', address: 'Andijon sh., Bobur shoh ko\'chasi', registeredAt: '2025-02-21' },
+    { id: 'MI-207', fullName: 'Jahongir Qodirov', phone: '+998 99 789 01 23', passport: 'AH 7890123', license: 'AG 4321987', address: 'Toshkent sh., Sergeli tumani', registeredAt: '2025-04-09' },
+    { id: 'MI-208', fullName: 'Madina Sattorova', phone: '+998 90 890 12 34', passport: 'AI 8901234', license: 'AH 5432198', address: 'Namangan sh., Navoiy ko\'chasi', registeredAt: '2025-06-30' }
+  ];
+
+  const rentals = [];
+  const payments = [];
+  let rentalSeq = 1001;
+  let paymentSeq = 2001;
+
+  const addPayment = (rentalId, amount, date, method) => {
+    if (amount <= 0) return;
+    payments.push({
+      id: 'TO-' + (paymentSeq++), rentalId, amount: Math.round(amount), date,
+      method, note: 'Demo to\'lov', createdAt: date
+    });
+  };
+
+  const active = [
+    { carId: 'AV-102', customerId: 'MI-201', start: addDays(today, -2), end: addDays(today, 4), deposit: 500000, paidRate: 0.55 },
+    { carId: 'AV-105', customerId: 'MI-204', start: addDays(today, -1), end: addDays(today, 5), deposit: 1000000, paidRate: 1 },
+    { carId: 'AV-107', customerId: 'MI-206', start: addDays(today, -7), end: addDays(today, -2), deposit: 1500000, paidRate: 0 }
+  ];
+  active.forEach((item, index) => {
+    const car = cars.find((c) => c.id === item.carId);
+    const days = Math.max(1, diffDays(item.start, item.end));
+    const total = car.dailyPrice * days;
+    const id = 'IJ-' + (rentalSeq++);
+    rentals.push({
+      id, carId: item.carId, customerId: item.customerId, startDate: item.start,
+      endDate: item.end, dailyPrice: car.dailyPrice, days, total,
+      deposit: item.deposit, status: 'active', returnedAt: null, lateDays: 0,
+      lateFee: 0, damageFee: 0, createdAt: addDays(item.start, -1),
+      notes: index === 2 ? 'Mijoz qaytarish muddatini kechiktirdi' : ''
+    });
+    if (item.paidRate > 0) {
+      addPayment(id, Math.round(total * item.paidRate), addDays(item.start, 1),
+        ['Naqd', 'Plastik karta', 'Bank o\'tkazmasi'][index % 3]);
+    }
+  });
+
+  const historyCars = cars.filter((c) => c.status !== 'maintenance');
+  for (let i = 0; i < 34; i++) {
+    const daysAgo = 4 + i * 5;
+    const start = addDays(today, -daysAgo);
+    const car = historyCars[(i * 5 + 2) % historyCars.length];
+    const customer = customers[(i * 3 + 2) % customers.length];
+    const duration = 2 + (i % 6);
+    let end = addDays(start, duration);
+    if (diffDays(end, today) < 1) end = addDays(today, -1);
+    if (diffDays(start, end) < 1) continue;
+    const days = diffDays(start, end);
+    const lateDays = i % 11 === 0 ? 1 : 0;
+    const lateFee = lateDays * car.dailyPrice;
+    const damageFee = i % 17 === 0 ? 180000 : 0;
+    const total = car.dailyPrice * days + lateFee + damageFee;
+    const id = 'IJ-' + (rentalSeq++);
+    rentals.push({
+      id, carId: car.id, customerId: customer.id, startDate: start, endDate: end,
+      dailyPrice: car.dailyPrice, days, total, deposit: 500000, status: 'returned',
+      returnedAt: end, lateDays, lateFee, damageFee,
+      createdAt: addDays(start, -1), notes: lateDays ? 'Muddatidan bir kun kech qaytarilgan' : ''
+    });
+    let paid = total;
+    if (i % 9 === 0) paid = Math.round(total * 0.55 / 1000) * 1000;
+    if (i % 13 === 0) paid = 0;
+    addPayment(id, paid, addDays(start, 1), ['Naqd', 'Plastik karta', 'Bank o\'tkazmasi'][i % 3]);
+  }
+
+  return { cars, customers, rentals, payments };
+}
+
+function loadDb() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.cars) && Array.isArray(parsed.customers)) return parsed;
+    }
+  } catch (error) {
+    console.warn('Saqlangan ma\'lumotlarni o\'qishda xatolik:', error);
+  }
+  return seedDb();
+}
+
+function persist() {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(DB));
+  } catch (error) {
+    console.warn('Ma\'lumotlarni saqlashda xatolik:', error);
+  }
+}
+
+function resetDatabase() {
+  localStorage.removeItem(LS_KEY);
+  const fresh = seedDb();
+  DB.cars = fresh.cars;
+  DB.customers = fresh.customers;
+  DB.rentals = fresh.rentals;
+  DB.payments = fresh.payments;
+  persist();
+}
+
+Object.assign(DB, loadDb());
+
+/* ---------------- Hisoblash yordamchilari ---------------- */
+const getCar = (id) => DB.cars.find((c) => c.id === id);
+const getCustomer = (id) => DB.customers.find((c) => c.id === id);
+const getRental = (id) => DB.rentals.find((r) => r.id === id);
+const paidFor = (rentalId) => DB.payments.filter((p) => p.rentalId === rentalId).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+const rentalTotal = (rental) => Number(rental.dailyPrice || 0) * Number(rental.days || 0) + Number(rental.lateFee || 0) + Number(rental.damageFee || 0);
+const debtFor = (rental) => Math.max(0, rentalTotal(rental) - paidFor(rental.id));
+const activeRentalsForCar = (carId) => DB.rentals.filter((r) => r.carId === carId && r.status === 'active');
+const activeRentalsForCustomer = (customerId) => DB.rentals.filter((r) => r.customerId === customerId && r.status === 'active');
+const isOverdue = (rental) => rental.status === 'active' && rental.endDate < todayISO();
+const customerDebt = (customerId) => DB.rentals.filter((r) => r.customerId === customerId && r.status !== 'cancelled').reduce((sum, r) => sum + debtFor(r), 0);
+const customerPaid = (customerId) => DB.rentals.filter((r) => r.customerId === customerId).reduce((sum, r) => sum + paidFor(r.id), 0);
+
+function rentalBadge(rental) {
+  if (rental.status === 'returned') return '<span class="badge success"><i class="dot"></i>Qaytarilgan</span>';
+  if (rental.status === 'cancelled') return '<span class="badge muted"><i class="dot"></i>Bekor qilingan</span>';
+  if (isOverdue(rental)) return '<span class="badge danger"><i class="dot"></i>Muddati o\'tgan</span>';
+  return '<span class="badge info"><i class="dot"></i>Faol</span>';
+}
+function paymentBadge(rental) {
+  const total = rentalTotal(rental);
+  const paid = paidFor(rental.id);
+  if (paid >= total) return '<span class="badge success"><i class="dot"></i>To\'langan</span>';
+  if (paid > 0) return '<span class="badge warning"><i class="dot"></i>Qisman</span>';
+  return '<span class="badge danger"><i class="dot"></i>Kutilmoqda</span>';
+}
+function carBadge(status) {
+  const map = {
+    available: ['Bo\'sh', 'success'],
+    rented: ['Ijarada', 'warning'],
+    maintenance: ['Ta\'mirda', 'muted']
+  };
+  const [label, tone] = map[status] || ['Noma\'lum', 'muted'];
+  return `<span class="badge ${tone}"><i class="dot"></i>${label}</span>`;
+}
+function carVisual(car) {
+  const tones = {
+    blue: ['#e8efff', '#1d4ed8'], green: ['#e8f7ee', '#15803d'], purple: ['#f1ebff', '#6d28d9'],
+    orange: ['#fff1e6', '#c2410c'], teal: ['#e6fffb', '#0f766e']
+  };
+  const [bg, fg] = tones[car.color] || tones.blue;
+  return `<span class="cell-avatar" style="--car-bg:${bg};--car-fg:${fg}"><svg class="ico"><use href="#i-car"/></svg></span>`;
+}
+function nextId(prefix, list, base) {
+  const max = list.reduce((acc, item) => {
+    const numeric = parseInt(String(item.id).replace(/\D/g, ''), 10);
+    return Number.isFinite(numeric) ? Math.max(acc, numeric) : acc;
+  }, base);
+  return prefix + '-' + (max + 1);
+}
+
+const state = {
+  page: 'dashboard',
+  carSearch: '', carStatus: 'all', carCategory: 'all',
+  customerSearch: '', rentalSearch: '', rentalTab: 'all',
+  paymentSearch: '', paymentMethod: 'all'
+};
+
+const PAGE_META = {
+  dashboard: ['Boshqaruv paneli', 'Avtopark, ijaralar va moliyaviy ko\'rsatkichlar umumiy ko\'rinishi'],
+  cars: ['Avtomobillar', 'Avtopark tarkibi, narxlar va texnik holat'],
+  customers: ['Mijozlar', 'Mijozlar bazasi, ijara tarixi va qarzdorlik'],
+  rentals: ['Ijaralar', 'Shartnomalar, muddatlar va qaytarish jarayoni'],
+  payments: ['To\'lovlar', 'Ijara to\'lovlari, tushumlar va qarzdorlik'],
+  reports: ['Hisobotlar', 'Daromad, bandlik va avtopark samaradorligi']
+};
+</script>
+<script>
+/* ---------------- Umumiy render ---------------- */
+function updateNavCounts() {
+  const active = DB.rentals.filter((r) => r.status === 'active').length;
+  $('#navCarsCount').textContent = DB.cars.length;
+  $('#navCustomersCount').textContent = DB.customers.length;
+  $('#navRentalsCount').textContent = active;
+}
+
+function renderAll() {
+  updateNavCounts();
+  renderDashboard();
+  renderCars();
+  renderCustomers();
+  renderRentals();
+  renderPayments();
+  renderReports();
+  const now = new Date();
+  $('#todayLabel').textContent = `${now.getDate()} ${MONTHS[now.getMonth()].toLowerCase()}, ${now.getFullYear()}`;
+  persist();
+}
+
+function revenueForMonth(key) {
+  return DB.payments.filter((p) => monthKey(p.date) === key).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+}
+
+function renderBarChart(target, months, values) {
+  const max = Math.max(...values, 1);
+  const currentKey = monthKey(todayISO());
+  target.innerHTML = months.map((month, index) => {
+    const value = values[index];
+    const height = value > 0 ? Math.max(5, Math.round((value / max) * 100)) : 2;
+    return `<div class="bar-item ${month.key === currentKey ? 'current' : ''}" title="${month.full}: ${fmtMoney(value)}">
+      <div class="bar-value">${value ? fmtShort(value) : '0'}</div>
+      <div class="bar-track"><div class="bar-fill" style="height:${height}%"></div></div>
+      <div class="bar-label">${month.label}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDashboard() {
+  const active = DB.rentals.filter((r) => r.status === 'active');
+  const overdue = active.filter(isOverdue);
+  const available = DB.cars.filter((c) => c.status === 'available').length;
+  const rented = DB.cars.filter((c) => c.status === 'rented').length;
+  const maintenance = DB.cars.filter((c) => c.status === 'maintenance').length;
+
+  const months = lastMonths(6);
+  const monthValues = months.map((m) => revenueForMonth(m.key));
+  const currentRevenue = monthValues[monthValues.length - 1];
+  const previousRevenue = monthValues[monthValues.length - 2] || 0;
+  const revenueDiff = previousRevenue > 0 ? Math.round(((currentRevenue - previousRevenue) / previousRevenue) * 100) : null;
+  const revenueTrend = revenueDiff === null
+    ? '<span class="trend flat">yangi davr</span>'
+    : `<span class="trend ${revenueDiff < 0 ? 'down' : ''}"><svg class="ico"><use href="#i-trend"/></svg>${revenueDiff > 0 ? '+' : ''}${revenueDiff}%</span>`;
+
+  const dueSoon = active.filter((r) => r.endDate >= todayISO() && diffDays(todayISO(), r.endDate) <= 7);
+  const kpis = [
+    { label: 'Jami avtopark', value: DB.cars.length, unit: 'ta', sub: `${available} ta bo'sh, ${rented} ta ijarada`, icon: 'car', tone: '#2563eb', soft: '#e8efff', tint: '#dbeafe' },
+    { label: 'Faol ijaralar', value: active.length, unit: 'ta', sub: overdue.length ? `${overdue.length} ta muddati o'tgan` : 'Barchasi muddatida', icon: 'key', tone: '#b45309', soft: '#fff4dd', tint: '#fef3c7' },
+    { label: 'Joriy oy tushumi', value: fmtShort(currentRevenue), unit: 'so\'m', sub: revenueTrend + ' o\'tgan oyga nisbatan', icon: 'wallet', tone: '#15803d', soft: '#e8f7ee', tint: '#dcfce7' },
+    { label: 'Yaqin 7 kunda qaytarish', value: dueSoon.length, unit: 'ta', sub: `${overdue.length} ta kechikkan shartnoma`, icon: 'clock', tone: '#6d28d9', soft: '#f1ebff', tint: '#ede9fe' }
+  ];
+  $('#kpiGrid').innerHTML = kpis.map((kpi) => `
+    <div class="kpi" style="--tone:${kpi.tone};--soft:${kpi.soft};--tint:${kpi.tint}">
+      <div class="kpi-top">
+        <div class="kpi-icon"><svg class="ico"><use href="#i-${kpi.icon}"/></svg></div>
+        <div class="kpi-label">${kpi.label}</div>
+      </div>
+      <div class="kpi-value">${kpi.value} <small>${kpi.unit}</small></div>
+      <div class="kpi-foot">${kpi.sub}</div>
+    </div>
+  `).join('');
+
+  $('#revenueTotalLabel').textContent = fmtShort(monthValues.reduce((a, b) => a + b, 0)) + " so'm";
+  renderBarChart($('#revenueChart'), months, monthValues);
+
+  const totalCars = DB.cars.length || 1;
+  const availablePct = Math.round((available / totalCars) * 100);
+  const rentedPct = Math.round((rented / totalCars) * 100);
+  $('#fleetTotal').textContent = DB.cars.length;
+  $('#fleetDonut').style.background = `conic-gradient(var(--green) 0 ${availablePct}%, var(--accent) ${availablePct}% ${availablePct + rentedPct}%, var(--muted-2) ${availablePct + rentedPct}% 100%)`;
+  $('#fleetLegend').innerHTML = `
+    <div class="legend-row"><i class="dot green"></i>Bo'sh avtomobillar<b>${available} ta</b></div>
+    <div class="legend-row"><i class="dot amber"></i>Ijarada<b>${rented} ta</b></div>
+    <div class="legend-row"><i class="dot slate"></i>Ta'mirda<b>${maintenance} ta</b></div>
+    <div class="legend-row" style="border-top:1px solid var(--line-2);padding-top:10px"><i class="dot blue"></i>Bandlik darajasi<b>${Math.round((rented / totalCars) * 100)}%</b></div>
+  `;
+
+  const recent = [...DB.rentals].sort((a, b) => String(b.createdAt || b.startDate).localeCompare(String(a.createdAt || a.startDate))).slice(0, 5);
+  $('#recentRentalsBody').innerHTML = recent.map((rental) => {
+    const car = getCar(rental.carId);
+    const customer = getCustomer(rental.customerId);
+    return `<tr>
+      <td><div class="cell-main"><div class="avatar ${avatarTone(rental.customerId)}" style="width:30px;height:30px;font-size:9px">${esc(initials(customer?.fullName || '?'))}</div><div><div class="cell-title">${esc(customer?.fullName || 'Noma\'lum')}</div><div class="cell-sub">${esc(car ? car.brand + ' ' + car.model : 'Avtomobil o\'chirilgan')}</div></div></div></td>
+      <td><div class="tiny nowrap">${fmtDateShort(rental.startDate)} — ${fmtDateShort(rental.endDate)}</div><div class="cell-sub">${rental.days} kun</div></td>
+      <td class="amount">${fmtShort(rentalTotal(rental))}<small>so'm</small></td>
+      <td>${rentalBadge(rental)}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="4"><div class="empty"><strong>Hozircha ijara yo'q</strong><span>Yangi ijara yaratish uchun yuqoridagi tugmadan foydalaning.</span></div></td></tr>`;
+
+  const upcoming = active.slice().sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 5);
+  $('#upcomingCount').textContent = dueSoon.length + ' ta';
+  $('#upcomingReturns').innerHTML = upcoming.map((rental) => {
+    const car = getCar(rental.carId);
+    const customer = getCustomer(rental.customerId);
+    const difference = diffDays(todayISO(), rental.endDate);
+    const late = difference < 0;
+    return `<div class="list-row">
+      ${car ? carVisual(car) : '<span class="cell-avatar"><svg class="ico"><use href="#i-car"/></svg></span>'}
+      <div class="list-main"><strong>${esc(car ? car.brand + ' ' + car.model : 'Avtomobil')}</strong><span>${esc(customer?.fullName || '')} &middot; ${esc(car?.plate || '')}</span></div>
+      <div class="list-side"><strong style="${late ? 'color:var(--red)' : ''}">${fmtDateShort(rental.endDate)}</strong><span style="${late ? 'color:var(--red)' : ''}">${late ? Math.abs(difference) + ' kun o\'tdi' : difference === 0 ? 'bugun' : difference + ' kun qoldi'}</span></div>
+    </div>`;
+  }).join('') || `<div class="empty" style="padding:22px"><strong>Faol ijara yo'q</strong><span>Yaqin kunlarda qaytariladigan shartnomalar mavjud emas.</span></div>`;
+}
+
+function renderCars() {
+  const search = state.carSearch.trim().toLowerCase();
+  const cars = DB.cars
+    .filter((car) => state.carStatus === 'all' || car.status === state.carStatus)
+    .filter((car) => state.carCategory === 'all' || car.category === state.carCategory)
+    .filter((car) => {
+      if (!search) return true;
+      return [car.brand, car.model, car.plate, car.category].join(' ').toLowerCase().includes(search);
+    })
+    .sort((a, b) => {
+      const order = { available: 0, rented: 1, maintenance: 2 };
+      return (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.brand.localeCompare(b.brand);
+    });
+
+  const available = DB.cars.filter((c) => c.status === 'available').length;
+  const rented = DB.cars.filter((c) => c.status === 'rented').length;
+  const maintenance = DB.cars.filter((c) => c.status === 'maintenance').length;
+  const avg = DB.cars.length ? DB.cars.reduce((sum, c) => sum + c.dailyPrice, 0) / DB.cars.length : 0;
+  $('#carsStatTotal').textContent = DB.cars.length;
+  $('#carsStatAvailable').textContent = available;
+  $('#carsStatRented').textContent = rented;
+  $('#carsStatMaintenance').textContent = maintenance;
+  $('#carsStatAvg').textContent = fmtShort(avg) + " so'm";
+
+  $('#carsTableBody').innerHTML = cars.map((car) => {
+    const isRented = car.status === 'rented';
+    const activeForCar = activeRentalsForCar(car.id);
+    const rentButton = car.status === 'available'
+      ? `<button class="act-btn" title="Ijaraga berish" data-action="rent-car" data-id="${esc(car.id)}"><svg class="ico"><use href="#i-key"/></svg></button>`
+      : '';
+    const viewButton = isRented && activeForCar.length
+      ? `<button class="act-btn" title="Faol ijarani ko'rish" data-action="view-rental" data-id="${esc(activeForCar[0].id)}"><svg class="ico"><use href="#i-eye"/></svg></button>`
+      : '';
+    return `<tr>
+      <td><div class="cell-main">${carVisual(car)}<div><div class="cell-title">${esc(car.brand)} ${esc(car.model)}</div><div class="cell-sub">${car.year} &middot; ${esc(car.transmission)} &middot; ${car.seats} o'rin</div></div></div></td>
+      <td><span class="mono">${esc(car.plate)}</span></td>
+      <td><span class="badge muted">${esc(car.category)}</span></td>
+      <td class="amount">${fmtShort(car.dailyPrice)}<small>so'm</small></td>
+      <td><span class="tiny">${nf.format(car.mileage)} km</span><div class="cell-sub">${esc(car.fuel)}</div></td>
+      <td>${carBadge(car.status)}</td>
+      <td><div class="row-actions" style="justify-content:flex-end">${viewButton}${rentButton}<button class="act-btn" title="Tahrirlash" data-action="edit-car" data-id="${esc(car.id)}"><svg class="ico"><use href="#i-edit"/></svg></button><button class="act-btn danger" title="O'chirish" data-action="delete-car" data-id="${esc(car.id)}"><svg class="ico"><use href="#i-trash"/></svg></button></div></td>
+    </tr>`;
+  }).join('');
+  $('#carsEmpty').style.display = cars.length ? 'none' : 'block';
+  $('#carsTableBody').closest('table').style.display = cars.length ? 'table' : 'none';
+}
+
+function renderCustomers() {
+  const search = state.customerSearch.trim().toLowerCase();
+  const customers = DB.customers.filter((customer) => {
+    if (!search) return true;
+    return [customer.fullName, customer.phone, customer.passport, customer.license, customer.address]
+      .join(' ').toLowerCase().includes(search);
+  });
+
+  const activeCount = DB.customers.filter((c) => activeRentalsForCustomer(c.id).length > 0).length;
+  const debt = DB.customers.reduce((sum, c) => sum + customerDebt(c.id), 0);
+  const paidTotal = DB.customers.reduce((sum, c) => sum + customerPaid(c.id), 0);
+  $('#custStatTotal').textContent = DB.customers.length;
+  $('#custStatActive').textContent = activeCount;
+  $('#custStatDebt').textContent = fmtShort(debt) + " so'm";
+  $('#custStatAvg').textContent = fmtShort(DB.customers.length ? paidTotal / DB.customers.length : 0) + " so'm";
+
+  $('#customersTableBody').innerHTML = customers.map((customer) => {
+    const rentals = DB.rentals.filter((r) => r.customerId === customer.id);
+    const active = rentals.filter((r) => r.status === 'active').length;
+    const debtValue = customerDebt(customer.id);
+    return `<tr>
+      <td><div class="cell-main"><div class="avatar ${avatarTone(customer.id)}" style="width:32px;height:32px;font-size:10px">${esc(initials(customer.fullName))}</div><div><div class="cell-title">${esc(customer.fullName)}</div><div class="cell-sub">${esc(customer.phone)}</div></div></div></td>
+      <td><span class="mono">${esc(customer.passport)}</span></td>
+      <td><span class="mono">${esc(customer.license)}</span></td>
+      <td><span class="tiny"><b>${active}</b> faol / ${rentals.length} jami</span><div class="cell-sub">${esc(customer.address.split(',')[0])}</div></td>
+      <td class="amount" style="${debtValue > 0 ? 'color:var(--red)' : ''}">${debtValue > 0 ? fmtShort(debtValue) + " so'm" : '—'}</td>
+      <td><div class="row-actions" style="justify-content:flex-end"><button class="act-btn" title="Yangi ijara" data-action="rent-customer" data-id="${esc(customer.id)}"><svg class="ico"><use href="#i-key"/></svg></button><button class="act-btn" title="Tahrirlash" data-action="edit-customer" data-id="${esc(customer.id)}"><svg class="ico"><use href="#i-edit"/></svg></button><button class="act-btn danger" title="O'chirish" data-action="delete-customer" data-id="${esc(customer.id)}"><svg class="ico"><use href="#i-trash"/></svg></button></div></td>
+    </tr>`;
+  }).join('');
+  $('#customersEmpty').style.display = customers.length ? 'none' : 'block';
+  $('#customersTableBody').closest('table').style.display = customers.length ? 'table' : 'none';
+}
+</script>
+<script>
+/* ---------------- Ijaralar ---------------- */
+function renderRentals() {
+  const activeAll = DB.rentals.filter((r) => r.status === 'active');
+  const overdue = activeAll.filter(isOverdue);
+  const activeOnly = activeAll.filter((r) => !isOverdue(r));
+  const returned = DB.rentals.filter((r) => r.status === 'returned');
+  $('#tabAllCount').textContent = DB.rentals.length;
+  $('#tabActiveCount').textContent = activeOnly.length;
+  $('#tabOverdueCount').textContent = overdue.length;
+  $('#tabReturnedCount').textContent = returned.length;
+
+  const search = state.rentalSearch.trim().toLowerCase();
+  let list = [...DB.rentals];
+  if (state.rentalTab === 'active') list = activeOnly;
+  if (state.rentalTab === 'overdue') list = overdue;
+  if (state.rentalTab === 'returned') list = returned;
+
+  list = list.filter((rental) => {
+    if (!search) return true;
+    const car = getCar(rental.carId);
+    const customer = getCustomer(rental.customerId);
+    return [rental.id, customer?.fullName, customer?.phone, car?.brand, car?.model, car?.plate]
+      .join(' ').toLowerCase().includes(search);
+  }).sort((a, b) => String(b.createdAt || b.startDate).localeCompare(String(a.createdAt || a.startDate)));
+
+  $('#rentalsTableBody').innerHTML = list.map((rental) => {
+    const car = getCar(rental.carId);
+    const customer = getCustomer(rental.customerId);
+    const total = rentalTotal(rental);
+    const paid = paidFor(rental.id);
+    const debt = Math.max(0, total - paid);
+    const returnButton = rental.status === 'active'
+      ? `<button class="act-btn" title="Qaytarish" data-action="return-rental" data-id="${esc(rental.id)}" style="color:var(--green)"><svg class="ico"><use href="#i-check"/></svg></button>`
+      : '';
+    const payButton = debt > 0
+      ? `<button class="act-btn" title="To'lov qo'shish" data-action="pay-rental" data-id="${esc(rental.id)}"><svg class="ico"><use href="#i-wallet"/></svg></button>`
+      : '';
+    return `<tr>
+      <td><div class="cell-title mono">${esc(rental.id)}</div><div class="cell-sub">${fmtDate(rental.createdAt || rental.startDate)}</div></td>
+      <td><div class="cell-main">${car ? carVisual(car) : ''}<div><div class="cell-title">${esc(car?.brand || '—')} ${esc(car?.model || '')}</div><div class="cell-sub mono">${esc(car?.plate || '')}</div></div></div></td>
+      <td><div class="cell-title">${esc(customer?.fullName || 'Noma\'lum')}</div><div class="cell-sub">${esc(customer?.phone || '')}</div></td>
+      <td><div class="tiny nowrap">${fmtDate(rental.startDate)}</div><div class="cell-sub nowrap">${fmtDate(rental.endDate)}</div></td>
+      <td><span class="tiny">${rental.days} kun</span>${rental.lateDays ? `<div class="cell-sub" style="color:var(--red)">+${rental.lateDays} kechikish</div>` : ''}</td>
+      <td class="amount">${fmtShort(total)}<small>so'm</small></td>
+      <td><span class="tiny" style="${debt > 0 ? 'color:var(--red)' : 'color:var(--green);font-weight:700'}">${fmtShort(paid)} so'm</span><div class="cell-sub">${debt > 0 ? 'qarz: ' + fmtShort(debt) : 'to\'liq'}</div></td>
+      <td>${rentalBadge(rental)}</td>
+      <td><div class="row-actions" style="justify-content:flex-end"><button class="act-btn" title="Tafsilotlar" data-action="view-rental" data-id="${esc(rental.id)}"><svg class="ico"><use href="#i-eye"/></svg></button>${returnButton}${payButton}</div></td>
+    </tr>`;
+  }).join('');
+  $('#rentalsEmpty').style.display = list.length ? 'none' : 'block';
+  $('#rentalsTableBody').closest('table').style.display = list.length ? 'table' : 'none';
+}
+
+/* ---------------- To'lovlar ---------------- */
+function renderPayments() {
+  const totalPaid = DB.payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const currentKey = monthKey(todayISO());
+  const currentMonth = DB.payments.filter((p) => monthKey(p.date) === currentKey).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+  const debt = DB.rentals.reduce((sum, r) => sum + debtFor(r), 0);
+  const average = DB.payments.length ? totalPaid / DB.payments.length : 0;
+  $('#payStatTotal').textContent = fmtShort(totalPaid) + " so'm";
+  $('#payStatMonth').textContent = fmtShort(currentMonth) + " so'm";
+  $('#payStatMonthSub').textContent = monthLabel(currentKey);
+  $('#payStatDebt').textContent = fmtShort(debt) + " so'm";
+  $('#payStatAvg').textContent = fmtShort(average) + " so'm";
+
+  const search = state.paymentSearch.trim().toLowerCase();
+  const list = DB.payments.filter((payment) => {
+    if (state.paymentMethod !== 'all' && payment.method !== state.paymentMethod) return false;
+    if (!search) return true;
+    const rental = getRental(payment.rentalId);
+    const customer = rental ? getCustomer(rental.customerId) : null;
+    const car = rental ? getCar(rental.carId) : null;
+    return [payment.id, payment.rentalId, customer?.fullName, car?.brand, car?.model, payment.method]
+      .join(' ').toLowerCase().includes(search);
+  }).sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.id).localeCompare(String(a.id)));
+
+  $('#paymentsTableBody').innerHTML = list.map((payment) => {
+    const rental = getRental(payment.rentalId);
+    const customer = rental ? getCustomer(rental.customerId) : null;
+    const car = rental ? getCar(rental.carId) : null;
+    return `<tr>
+      <td><div class="cell-title mono">${esc(payment.id)}</div><div class="cell-sub">${fmtDate(payment.date)}</div></td>
+      <td><div class="cell-title mono">${esc(payment.rentalId)}</div><div class="cell-sub">${esc(car?.plate || '')}</div></td>
+      <td><div class="cell-title">${esc(customer?.fullName || 'Noma\'lum')}</div><div class="cell-sub">${esc(car ? car.brand + ' ' + car.model : '')}</div></td>
+      <td><span class="tiny nowrap">${fmtDate(payment.date)}</span></td>
+      <td><span class="badge ${payment.method === 'Naqd' ? 'success' : payment.method === 'Plastik karta' ? 'info' : 'purple'}">${esc(payment.method)}</span></td>
+      <td class="amount">${fmtMoney(payment.amount)}</td>
+      <td>${rental ? paymentBadge(rental) : '—'}</td>
+      <td><div class="row-actions" style="justify-content:flex-end">${rental ? `<button class="act-btn" title="Ijarani ko'rish" data-action="view-rental" data-id="${esc(rental.id)}"><svg class="ico"><use href="#i-eye"/></svg></button>` : ''}<button class="act-btn danger" title="O'chirish" data-action="delete-payment" data-id="${esc(payment.id)}"><svg class="ico"><use href="#i-trash"/></svg></button></div></td>
+    </tr>`;
+  }).join('');
+  $('#paymentsEmpty').style.display = list.length ? 'none' : 'block';
+  $('#paymentsTableBody').closest('table').style.display = list.length ? 'table' : 'none';
+}
+
+/* ---------------- Hisobotlar ---------------- */
+function renderReports() {
+  const months = lastMonths(6);
+  const monthValues = months.map((m) => revenueForMonth(m.key));
+  const totalRevenue = monthValues.reduce((a, b) => a + b, 0);
+  const finished = DB.rentals.filter((r) => r.status === 'returned');
+  const averageDays = DB.rentals.length ? DB.rentals.reduce((sum, r) => sum + r.days, 0) / DB.rentals.length : 0;
+  const rented = DB.cars.filter((c) => c.status === 'rented').length;
+  const utilization = DB.cars.length ? Math.round((rented / DB.cars.length) * 100) : 0;
+
+  const kpis = [
+    { label: 'Hisobot davri tushumi', value: fmtShort(totalRevenue) + " so'm", sub: 'Oxirgi 6 oy', icon: 'wallet' },
+    { label: 'Yakunlangan ijaralar', value: finished.length + ' ta', sub: 'Qaytarilgan shartnomalar', icon: 'check' },
+    { label: 'O\'rtacha ijara muddati', value: averageDays.toFixed(1) + ' kun', sub: 'Barcha shartnomalar bo\'yicha', icon: 'clock' },
+    { label: 'Avtopark bandligi', value: utilization + '%', sub: `${rented} ta avtomobil ijarada`, icon: 'car' }
+  ];
+  $('#reportKpis').innerHTML = kpis.map((kpi) => `<div class="mini-stat"><span>${kpi.label}</span><strong>${kpi.value}</strong><small>${kpi.sub}</small></div>`).join('');
+  renderBarChart($('#reportRevenueChart'), months, monthValues);
+
+  const categoryTotals = {};
+  DB.rentals.forEach((rental) => {
+    const car = getCar(rental.carId);
+    if (!car) return;
+    categoryTotals[car.category] = (categoryTotals[car.category] || 0) + rentalTotal(rental);
+  });
+  const categoryRows = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+  const categoryMax = Math.max(...categoryRows.map(([, value]) => value), 1);
+  const categorySum = categoryRows.reduce((sum, [, value]) => sum + value, 0) || 1;
+  $('#categoryBars').innerHTML = categoryRows.map(([category, value], index) => `
+    <div class="hbar-row">
+      <div class="hbar-top"><span>${esc(category)}</span><b>${fmtShort(value)} so'm &middot; ${Math.round((value / categorySum) * 100)}%</b></div>
+      <div class="hbar-track"><div class="hbar-fill ${index === 1 ? 'blue' : index === 2 ? 'green' : ''}" style="width:${Math.max(4, Math.round((value / categoryMax) * 100))}%"></div></div>
+    </div>
+  `).join('');
+
+  const carTotals = {};
+  DB.rentals.forEach((rental) => {
+    if (!carTotals[rental.carId]) carTotals[rental.carId] = { count: 0, total: 0 };
+    carTotals[rental.carId].count += 1;
+    carTotals[rental.carId].total += rentalTotal(rental);
+  });
+  const topCars = Object.entries(carTotals).sort((a, b) => b[1].total - a[1].total).slice(0, 5);
+  $('#topCarsList').innerHTML = topCars.map(([carId, stats], index) => {
+    const car = getCar(carId);
+    if (!car) return '';
+    return `<div class="top-item"><span class="rank">${index + 1}</span>${carVisual(car)}<div class="list-main"><strong>${esc(car.brand)} ${esc(car.model)}</strong><span class="mono">${esc(car.plate)} &middot; ${stats.count} ijara</span></div><div class="list-side"><strong>${fmtShort(stats.total)}</strong><span>so'm</span></div></div>`;
+  }).join('') || '<div class="empty"><strong>Ma\'lumot yo\'q</strong><span>Hisobot uchun ijaralar mavjud emas.</span></div>';
+
+  const available = DB.cars.filter((c) => c.status === 'available').length;
+  const maintenance = DB.cars.filter((c) => c.status === 'maintenance').length;
+  const total = DB.cars.length || 1;
+  const availablePct = Math.round((available / total) * 100);
+  const rentedPct = Math.round((rented / total) * 100);
+  $('#reportDonut').style.background = `conic-gradient(var(--green) 0 ${availablePct}%, var(--accent) ${availablePct}% ${availablePct + rentedPct}%, var(--muted-2) ${availablePct + rentedPct}% 100%)`;
+  $('#reportUtil').textContent = utilization + '%';
+  $('#reportLegend').innerHTML = `
+    <div class="legend-row"><i class="dot green"></i>Bo'sh<b>${available} ta</b></div>
+    <div class="legend-row"><i class="dot amber"></i>Ijarada<b>${rented} ta</b></div>
+    <div class="legend-row"><i class="dot slate"></i>Ta'mirda<b>${maintenance} ta</b></div>
+  `;
+  $('#reportUtilNote').textContent = `Jami ${DB.cars.length} avtomobildan ${rented} tasi ijarada. Bo'sh avtomobillar ulushi ${availablePct}%, ta'mirdagi avtomobillar ulushi ${Math.round((maintenance / total) * 100)}%.`;
+}
+</script>
+<script>
+/* ---------------- Modal oynalar ---------------- */
+function showToast(message, title = 'Bajarildi', type = 'success') {
+  const root = $('#toastRoot');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  const icon = type === 'error' ? 'alert' : type === 'info' ? 'clock' : 'check';
+  toast.innerHTML = `<span class="toast-ico"><svg class="ico"><use href="#i-${icon}"/></svg></span><div><strong>${esc(title)}</strong><span>${esc(message)}</span></div>`;
+  root.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(6px)';
+    setTimeout(() => toast.remove(), 220);
+  }, 3600);
+}
+
+function openModal({ title, subtitle = '', body = '', footer = '', size = '' }) {
+  $('#modalRoot').innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal ${size}" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div><h3>${esc(title)}</h3>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div>
+          <button class="icon-btn" type="button" data-close aria-label="Yopish"><svg class="ico"><use href="#i-x"/></svg></button>
+        </div>
+        <div class="modal-body">${body}</div>
+        ${footer ? `<div class="modal-foot">${footer}</div>` : ''}
+      </div>
+    </div>`;
+  document.body.style.overflow = 'hidden';
+  return $('#modalRoot .modal');
+}
+
+function closeModal() {
+  $('#modalRoot').innerHTML = '';
+  document.body.style.overflow = '';
+}
+
+function openConfirm({ title, subtitle, message, confirmText = 'Tasdiqlash', onConfirm }) {
+  const modal = openModal({
+    title,
+    subtitle,
+    size: 'narrow',
+    body: `<div style="display:flex;gap:12px;align-items:flex-start"><div style="width:38px;height:38px;border-radius:10px;background:var(--red-soft);color:var(--red);display:grid;place-items:center;flex:0 0 auto"><svg class="ico"><use href="#i-alert"/></svg></div><div style="font-size:12px;color:var(--muted);line-height:1.6">${message}</div></div>`,
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-danger-soft" type="button" id="confirmActionBtn">${esc(confirmText)}</button>`
+  });
+  $('#confirmActionBtn', modal).addEventListener('click', () => {
+    closeModal();
+    onConfirm();
+  });
+}
+
+/* ---------------- Avtomobil formasi ---------------- */
+function openCarForm(carId = null) {
+  const car = carId ? getCar(carId) : null;
+  const active = car ? activeRentalsForCar(car.id) : [];
+  const currentYear = new Date().getFullYear();
+  const categories = ['Ekonom', 'Komfort', 'Biznes', 'SUV', 'Elektro', 'Minivan'];
+  const body = `
+    <form id="carForm" class="form-grid">
+      <div class="field"><label for="brand">Marka <span class="req">*</span></label><input id="brand" name="brand" required value="${esc(car?.brand || '')}" placeholder="Chevrolet"></div>
+      <div class="field"><label for="model">Model <span class="req">*</span></label><input id="model" name="model" required value="${esc(car?.model || '')}" placeholder="Cobalt"></div>
+      <div class="field"><label for="plate">Davlat raqami <span class="req">*</span></label><input id="plate" name="plate" required value="${esc(car?.plate || '')}" placeholder="01 A 123 BA"></div>
+      <div class="field"><label for="year">Ishlab chiqarilgan yil</label><input id="year" name="year" type="number" min="2000" max="${currentYear + 1}" value="${car?.year || currentYear}" required></div>
+      <div class="field"><label for="category">Kategoriya</label><select id="category" name="category">${categories.map((c) => `<option ${car?.category === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+      <div class="field"><label for="transmission">Uzatmalar qutisi</label><select id="transmission" name="transmission"><option ${car?.transmission === 'Avtomat' ? 'selected' : ''}>Avtomat</option><option ${car?.transmission === 'Mexanika' ? 'selected' : ''}>Mexanika</option></select></div>
+      <div class="field"><label for="fuel">Yoqilg'i turi</label><select id="fuel" name="fuel">${['Benzin', 'Elektr', 'Gibrid', 'Dizel'].map((f) => `<option ${car?.fuel === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+      <div class="field"><label for="seats">O'rindiqlar soni</label><input id="seats" name="seats" type="number" min="2" max="12" value="${car?.seats || 5}" required></div>
+      <div class="field"><label for="dailyPrice">Kunlik ijara narxi (so'm) <span class="req">*</span></label><input id="dailyPrice" name="dailyPrice" type="number" min="50000" step="10000" value="${car?.dailyPrice || 300000}" required></div>
+      <div class="field"><label for="mileage">Yurish (km)</label><input id="mileage" name="mileage" type="number" min="0" step="100" value="${car?.mileage || 0}" required></div>
+      <div class="field"><label for="status">Holat ${active.length ? '<span class="readonly-badge">Faol ijara</span>' : ''}</label><select id="status" name="status" ${active.length ? 'disabled' : ''}><option value="available" ${car?.status === 'available' ? 'selected' : ''}>Bo'sh</option><option value="rented" ${car?.status === 'rented' ? 'selected' : ''}>Ijarada</option><option value="maintenance" ${car?.status === 'maintenance' ? 'selected' : ''}>Ta'mirda</option></select>${active.length ? `<span class="hint">Faol ijara mavjud bo'lganda holat avtomatik boshqariladi.</span>` : ''}</div>
+      <div class="field full"><span class="hint">Narx kunlik hisoblanadi. Ijara yakunlanganda kechikish va zarar to'lovlari alohida qo'shiladi.</span></div>
+    </form>`;
+  const modal = openModal({
+    title: car ? 'Avtomobil ma\'lumotlarini tahrirlash' : 'Yangi avtomobil qo\'shish',
+    subtitle: car ? `${car.brand} ${car.model} · ${car.plate}` : 'Avtoparkga yangi transport vositasi kiritish',
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-primary" type="submit" form="carForm"><svg class="ico ico-sm"><use href="#i-check"/></svg>Saqlash</button>`
+  });
+  $('#carForm', modal).addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = {
+      brand: form.brand.value.trim(),
+      model: form.model.value.trim(),
+      plate: form.plate.value.trim().toUpperCase(),
+      year: Number(form.year.value),
+      category: form.category.value,
+      transmission: form.transmission.value,
+      fuel: form.fuel.value,
+      seats: Number(form.seats.value),
+      dailyPrice: num(form.dailyPrice.value),
+      mileage: num(form.mileage.value),
+      status: active.length ? car.status : form.status.value
+    };
+    if (!data.brand || !data.model || !data.plate || !data.dailyPrice) {
+      showToast('Majburiy maydonlarni to\'ldiring.', 'Tekshiruv', 'error');
+      return;
+    }
+    if (data.dailyPrice < 50000) {
+      showToast('Kunlik narx kamida 50 000 so\'m bo\'lishi kerak.', 'Tekshiruv', 'error');
+      return;
+    }
+    if (car) {
+      Object.assign(car, data);
+      showToast('Avtomobil ma\'lumotlari yangilandi.', 'Saqlandi');
+    } else {
+      const colors = ['blue', 'green', 'purple', 'orange', 'teal'];
+      DB.cars.push({ id: nextId('AV', DB.cars, 100), ...data, color: colors[DB.cars.length % colors.length] });
+      showToast('Yangi avtomobil avtoparkga qo\'shildi.', 'Saqlandi');
+    }
+    closeModal();
+    renderAll();
+  });
+}
+
+/* ---------------- Mijoz formasi ---------------- */
+function openCustomerForm(customerId = null) {
+  const customer = customerId ? getCustomer(customerId) : null;
+  const body = `
+    <form id="customerForm" class="form-grid">
+      <div class="field full"><label for="fullName">To'liq ism <span class="req">*</span></label><input id="fullName" name="fullName" required value="${esc(customer?.fullName || '')}" placeholder="Aziz Karimov"></div>
+      <div class="field"><label for="phone">Telefon raqami <span class="req">*</span></label><input id="phone" name="phone" required value="${esc(customer?.phone || '')}" placeholder="+998 90 123 45 67"></div>
+      <div class="field"><label for="passport">Pasport seriyasi va raqami <span class="req">*</span></label><input id="passport" name="passport" required value="${esc(customer?.passport || '')}" placeholder="AB 1234567"></div>
+      <div class="field"><label for="license">Haydovchilik guvohnomasi</label><input id="license" name="license" value="${esc(customer?.license || '')}" placeholder="AA 7654321"></div>
+      <div class="field"><label for="registeredAt">Ro'yxatga olingan sana</label><input id="registeredAt" name="registeredAt" type="date" value="${customer?.registeredAt || todayISO()}" max="${todayISO()}"></div>
+      <div class="field full"><label for="address">Manzil</label><input id="address" name="address" value="${esc(customer?.address || '')}" placeholder="Toshkent sh., Chilonzor tumani"></div>
+      <div class="field full"><span class="hint">Mijozni o'chirishdan oldin uning barcha ijaralari yakunlangan bo'lishi kerak.</span></div>
+    </form>`;
+  const modal = openModal({
+    title: customer ? 'Mijoz ma\'lumotlarini tahrirlash' : 'Yangi mijoz qo\'shish',
+    subtitle: customer ? `${customer.fullName} · ${customer.phone}` : 'Mijozlar bazasiga yangi yozuv kiritish',
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-primary" type="submit" form="customerForm"><svg class="ico ico-sm"><use href="#i-check"/></svg>Saqlash</button>`
+  });
+  $('#customerForm', modal).addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = {
+      fullName: form.fullName.value.trim(),
+      phone: form.phone.value.trim(),
+      passport: form.passport.value.trim().toUpperCase(),
+      license: form.license.value.trim().toUpperCase(),
+      address: form.address.value.trim(),
+      registeredAt: form.registeredAt.value || todayISO()
+    };
+    if (!data.fullName || !data.phone || !data.passport) {
+      showToast('Ism, telefon va pasport majburiy.', 'Tekshiruv', 'error');
+      return;
+    }
+    if (customer) {
+      Object.assign(customer, data);
+      showToast('Mijoz ma\'lumotlari yangilandi.', 'Saqlandi');
+    } else {
+      DB.customers.push({ id: nextId('MI', DB.customers, 200), ...data });
+      showToast('Yangi mijoz bazaga qo\'shildi.', 'Saqlandi');
+    }
+    closeModal();
+    renderAll();
+  });
+}
+
+/* ---------------- Ijara formasi ---------------- */
+function openRentalForm(preselectedCarId = null, preselectedCustomerId = null) {
+  const availableCars = DB.cars.filter((c) => c.status === 'available');
+  if (!availableCars.length) {
+    showToast('Bo\'sh avtomobil mavjud emas. Avval avtomobil holatini tekshiring.', 'Imkonsiz', 'error');
+    return;
+  }
+  const selectedCar = availableCars.find((c) => c.id === preselectedCarId) || availableCars[0];
+  const selectedCustomer = preselectedCustomerId || DB.customers[0]?.id || '';
+  const start = todayISO();
+  const end = addDays(start, 3);
+  const body = `
+    <form id="rentalForm" class="form-grid">
+      <div class="field full"><label for="rentalCustomer">Mijoz <span class="req">*</span></label><select id="rentalCustomer" name="customerId" required>${DB.customers.map((c) => `<option value="${esc(c.id)}" ${c.id === selectedCustomer ? 'selected' : ''}>${esc(c.fullName)} — ${esc(c.phone)}</option>`).join('')}</select></div>
+      <div class="field full"><label for="rentalCar">Avtomobil <span class="req">*</span></label><select id="rentalCar" name="carId" required>${availableCars.map((c) => `<option value="${esc(c.id)}" data-price="${c.dailyPrice}" ${c.id === selectedCar.id ? 'selected' : ''}>${esc(c.brand)} ${esc(c.model)} — ${esc(c.plate)} (${fmtShort(c.dailyPrice)} so'm/kun)</option>`).join('')}</select></div>
+      <div class="field"><label for="rentalStart">Boshlanish sanasi <span class="req">*</span></label><input id="rentalStart" name="startDate" type="date" required value="${start}" min="${todayISO()}"></div>
+      <div class="field"><label for="rentalEnd">Qaytarish sanasi <span class="req">*</span></label><input id="rentalEnd" name="endDate" type="date" required value="${end}" min="${addDays(start, 1)}"></div>
+      <div class="field"><label for="rentalDeposit">Garov summasi (so'm)</label><input id="rentalDeposit" name="deposit" type="number" min="0" step="50000" value="500000"></div>
+      <div class="field"><label for="rentalNotes">Izoh</label><input id="rentalNotes" name="notes" placeholder="Masalan: aeroportdan olib kelish"></div>
+      <div class="summary-box" id="rentalSummary"></div>
+      <div class="field full"><span class="hint">Ijara summasi kunlik narx va kunlar soni asosida hisoblanadi. Garov summasi qaytarilganda mijozga qaytariladi.</span></div>
+    </form>`;
+  const modal = openModal({
+    title: 'Yangi ijara shartnomasi',
+    subtitle: 'Mijoz, avtomobil va ijara muddatini tanlang',
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-primary" type="submit" form="rentalForm"><svg class="ico ico-sm"><use href="#i-key"/></svg>Ijarani rasmiylashtirish</button>`
+  });
+
+  const updateSummary = () => {
+    const carId = $('#rentalCar', modal).value;
+    const car = getCar(carId);
+    const startValue = $('#rentalStart', modal).value;
+    const endValue = $('#rentalEnd', modal).value;
+    const days = Math.max(1, diffDays(startValue, endValue));
+    const total = car ? car.dailyPrice * days : 0;
+    $('#rentalSummary', modal).innerHTML = `
+      <div class="summary-line"><span>Kunlik narx</span><b>${car ? fmtMoney(car.dailyPrice) : '—'}</b></div>
+      <div class="summary-line"><span>Ijara muddati</span><b>${days} kun</b></div>
+      <div class="summary-line"><span>Garov summasi</span><b>${fmtMoney(num($('#rentalDeposit', modal).value))}</b></div>
+      <div class="summary-line total"><span>Ijara summasi</span><b>${fmtMoney(total)}</b></div>`;
+  };
+  ['#rentalCar', '#rentalStart', '#rentalEnd', '#rentalDeposit'].forEach((selector) => {
+    $(selector, modal).addEventListener('change', updateSummary);
+    $(selector, modal).addEventListener('input', updateSummary);
+  });
+  $('#rentalStart', modal).addEventListener('change', () => {
+    const startValue = $('#rentalStart', modal).value;
+    const endInput = $('#rentalEnd', modal);
+    if (endInput.value <= startValue) endInput.value = addDays(startValue, 3);
+    endInput.min = addDays(startValue, 1);
+    updateSummary();
+  });
+  updateSummary();
+
+  $('#rentalForm', modal).addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const car = getCar(form.carId.value);
+    const customer = getCustomer(form.customerId.value);
+    const startDate = form.startDate.value;
+    const endDate = form.endDate.value;
+    if (!car || !customer) {
+      showToast('Avtomobil yoki mijoz topilmadi.', 'Xatolik', 'error');
+      return;
+    }
+    if (car.status !== 'available') {
+      showToast('Bu avtomobil allaqachon ijarada.', 'Xatolik', 'error');
+      return;
+    }
+    const days = diffDays(startDate, endDate);
+    if (!startDate || !endDate || days < 1) {
+      showToast('Qaytarish sanasi boshlanish sanasidan keyin bo\'lishi kerak.', 'Tekshiruv', 'error');
+      return;
+    }
+    const total = car.dailyPrice * days;
+    const rental = {
+      id: nextId('IJ', DB.rentals, 1000),
+      carId: car.id,
+      customerId: customer.id,
+      startDate,
+      endDate,
+      dailyPrice: car.dailyPrice,
+      days,
+      total,
+      deposit: num(form.deposit.value),
+      status: 'active',
+      returnedAt: null,
+      lateDays: 0,
+      lateFee: 0,
+      damageFee: 0,
+      createdAt: todayISO(),
+      notes: form.notes.value.trim()
+    };
+    DB.rentals.push(rental);
+    car.status = 'rented';
+    closeModal();
+    renderAll();
+    showToast(`${car.brand} ${car.model} ${customer.fullName} nomiga ijaraga berildi.`, 'Shartnoma yaratildi');
+  });
+}
+
+/* ---------------- Qaytarish formasi ---------------- */
+function openReturnForm(rentalId) {
+  const rental = getRental(rentalId);
+  if (!rental || rental.status !== 'active') {
+    showToast('Faol ijara topilmadi.', 'Xatolik', 'error');
+    return;
+  }
+  const car = getCar(rental.carId);
+  const customer = getCustomer(rental.customerId);
+  const body = `
+    <form id="returnForm" class="form-grid">
+      <div class="field"><label for="returnDate">Qaytarilgan sana</label><input id="returnDate" name="returnDate" type="date" value="${todayISO()}" min="${rental.startDate}" required></div>
+      <div class="field"><label for="damageFee">Zarar summasi (so'm)</label><input id="damageFee" name="damageFee" type="number" min="0" step="10000" value="0"></div>
+      <div class="field full"><label for="returnNotes">Qaytarish izohi</label><textarea id="returnNotes" name="notes" placeholder="Avtomobil holati, yoqilg'i darajasi va boshqa izohlar"></textarea></div>
+      <div class="summary-box" id="returnSummary"></div>
+    </form>`;
+  const modal = openModal({
+    title: 'Avtomobilni qaytarish',
+    subtitle: `${car?.brand || ''} ${car?.model || ''} · ${car?.plate || ''} · ${customer?.fullName || ''}`,
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-primary" type="submit" form="returnForm"><svg class="ico ico-sm"><use href="#i-check"/></svg>Qaytarishni yakunlash</button>`
+  });
+
+  const updateSummary = () => {
+    const returnDate = $('#returnDate', modal).value;
+    const damage = num($('#damageFee', modal).value);
+    const lateDays = returnDate && returnDate > rental.endDate ? diffDays(rental.endDate, returnDate) : 0;
+    const lateFee = lateDays * rental.dailyPrice;
+    const base = rental.dailyPrice * rental.days;
+    const total = base + lateFee + damage;
+    const paid = paidFor(rental.id);
+    const debt = Math.max(0, total - paid);
+    $('#returnSummary', modal).innerHTML = `
+      <div class="summary-line"><span>Asosiy ijara summasi</span><b>${fmtMoney(base)}</b></div>
+      <div class="summary-line"><span>Kechikish (${lateDays} kun)</span><b>${lateFee ? fmtMoney(lateFee) : '—'}</b></div>
+      <div class="summary-line"><span>Zarar uchun ushlab qolish</span><b>${damage ? fmtMoney(damage) : '—'}</b></div>
+      <div class="summary-line total"><span>Yakuniy summa</span><b>${fmtMoney(total)}</b></div>
+      <div class="summary-line"><span>Oldin to'langan</span><b>${fmtMoney(paid)}</b></div>
+      <div class="summary-line"><span>Qoldiq to'lov</span><b style="color:${debt > 0 ? 'var(--red)' : 'var(--green)'}">${debt > 0 ? fmtMoney(debt) : 'To\'liq to\'langan'}</b></div>`;
+  };
+  $('#returnDate', modal).addEventListener('change', updateSummary);
+  $('#damageFee', modal).addEventListener('input', updateSummary);
+  updateSummary();
+
+  $('#returnForm', modal).addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const returnDate = form.returnDate.value || todayISO();
+    if (returnDate < rental.startDate) {
+      showToast('Qaytarish sanasi ijara boshlanishidan oldin bo\'lishi mumkin emas.', 'Tekshiruv', 'error');
+      return;
+    }
+    const lateDays = returnDate > rental.endDate ? diffDays(rental.endDate, returnDate) : 0;
+    rental.lateDays = lateDays;
+    rental.lateFee = lateDays * rental.dailyPrice;
+    rental.damageFee = num(form.damageFee.value);
+    rental.returnedAt = returnDate;
+    rental.status = 'returned';
+    rental.notes = [rental.notes, form.notes.value.trim()].filter(Boolean).join(' | ');
+    if (car) car.status = 'available';
+    closeModal();
+    renderAll();
+    const debt = debtFor(rental);
+    if (debt > 0) {
+      showToast(`Avtomobil qaytarildi. Mijozda ${fmtMoney(debt)} qarz qoldi.`, 'Yakunlandi', 'info');
+    } else {
+      showToast('Avtomobil qaytarildi va barcha to\'lovlar yopilgan.', 'Yakunlandi');
+    }
+  });
+}
+
+/* ---------------- To'lov formasi ---------------- */
+function openPaymentForm(rentalId = null) {
+  const candidates = DB.rentals.filter((rental) => debtFor(rental) > 0);
+  if (!candidates.length) {
+    showToast('Hozircha to\'lanmagan ijara mavjud emas.', 'Ma\'lumot', 'info');
+    return;
+  }
+  const selected = candidates.find((r) => r.id === rentalId) || candidates[0];
+  const body = `
+    <form id="paymentForm" class="form-grid">
+      <div class="field full"><label for="paymentRental">Ijara shartnomasi <span class="req">*</span></label><select id="paymentRental" name="rentalId" required>${candidates.map((rental) => {
+        const car = getCar(rental.carId);
+        const customer = getCustomer(rental.customerId);
+        return `<option value="${esc(rental.id)}" ${rental.id === selected.id ? 'selected' : ''}>${esc(rental.id)} — ${esc(customer?.fullName || '')} — ${esc(car?.brand || '')} ${esc(car?.model || '')} (qarz: ${fmtShort(debtFor(rental))})</option>`;
+      }).join('')}</select></div>
+      <div class="field"><label for="paymentAmount">To'lov summasi (so'm) <span class="req">*</span></label><input id="paymentAmount" name="amount" type="number" min="1000" step="1000" value="${debtFor(selected)}" required></div>
+      <div class="field"><label for="paymentDate">To'lov sanasi</label><input id="paymentDate" name="date" type="date" value="${todayISO()}" max="${todayISO()}" required></div>
+      <div class="field"><label for="paymentMethod">To'lov usuli</label><select id="paymentMethod" name="method"><option>Naqd</option><option>Plastik karta</option><option>Bank o'tkazmasi</option></select></div>
+      <div class="field"><label for="paymentNote">Izoh</label><input id="paymentNote" name="note" placeholder="Masalan: qoldiq to'lov"></div>
+      <div class="summary-box" id="paymentSummary"></div>
+    </form>`;
+  const modal = openModal({
+    title: 'To\'lov qabul qilish',
+    subtitle: 'Ijara shartnomasi bo\'yicha to\'lovni qayd etish',
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Bekor qilish</button><button class="btn btn-primary" type="submit" form="paymentForm"><svg class="ico ico-sm"><use href="#i-wallet"/></svg>To'lovni saqlash</button>`
+  });
+
+  const updateSummary = () => {
+    const rental = getRental($('#paymentRental', modal).value);
+    if (!rental) return;
+    const total = rentalTotal(rental);
+    const paid = paidFor(rental.id);
+    const debt = Math.max(0, total - paid);
+    const amount = num($('#paymentAmount', modal).value);
+    const after = Math.max(0, debt - amount);
+    $('#paymentSummary', modal).innerHTML = `
+      <div class="summary-line"><span>Shartnoma summasi</span><b>${fmtMoney(total)}</b></div>
+      <div class="summary-line"><span>Oldin to'langan</span><b>${fmtMoney(paid)}</b></div>
+      <div class="summary-line"><span>Qoldiq qarz</span><b>${fmtMoney(debt)}</b></div>
+      <div class="summary-line total"><span>To'lovdan keyin qoldiq</span><b style="color:${after > 0 ? 'var(--red)' : 'var(--green)'}">${after > 0 ? fmtMoney(after) : 'To\'liq yopiladi'}</b></div>`;
+  };
+  ['#paymentRental', '#paymentAmount'].forEach((selector) => {
+    $(selector, modal).addEventListener('change', () => {
+      if (selector === '#paymentRental') {
+        const rental = getRental($('#paymentRental', modal).value);
+        if (rental) $('#paymentAmount', modal).value = debtFor(rental);
+      }
+      updateSummary();
+    });
+    $(selector, modal).addEventListener('input', updateSummary);
+  });
+  updateSummary();
+
+  $('#paymentForm', modal).addEventListener('submit', (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const rental = getRental(form.rentalId.value);
+    if (!rental) {
+      showToast('Ijara shartnomasi topilmadi.', 'Xatolik', 'error');
+      return;
+    }
+    const amount = num(form.amount.value);
+    const debt = debtFor(rental);
+    if (amount <= 0) {
+      showToast('To\'lov summasi noldan katta bo\'lishi kerak.', 'Tekshiruv', 'error');
+      return;
+    }
+    if (amount > debt) {
+      showToast(`To'lov summasi qoldiq qarzdan (${fmtMoney(debt)}) oshmasligi kerak.`, 'Tekshiruv', 'error');
+      return;
+    }
+    DB.payments.push({
+      id: nextId('TO', DB.payments, 2000),
+      rentalId: rental.id,
+      amount,
+      date: form.date.value || todayISO(),
+      method: form.elements.method.value,
+      note: form.note.value.trim(),
+      createdAt: todayISO()
+    });
+    closeModal();
+    renderAll();
+    const remaining = debtFor(rental);
+    showToast(remaining > 0 ? `To'lov qabul qilindi. Qoldiq: ${fmtMoney(remaining)}.` : 'To\'lov qabul qilindi. Shartnoma to\'liq yopildi.', 'Saqlandi');
+  });
+}
+
+/* ---------------- Ijara tafsilotlari ---------------- */
+function openRentalDetails(rentalId) {
+  const rental = getRental(rentalId);
+  if (!rental) return;
+  const car = getCar(rental.carId);
+  const customer = getCustomer(rental.customerId);
+  const payments = DB.payments.filter((p) => p.rentalId === rental.id).sort((a, b) => b.date.localeCompare(a.date));
+  const total = rentalTotal(rental);
+  const paid = paidFor(rental.id);
+  const debt = Math.max(0, total - paid);
+  const body = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+      ${rentalBadge(rental)} ${paymentBadge(rental)} <span class="badge muted">${esc(rental.id)}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:13px">
+        <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700;font-size:9px;margin-bottom:8px">Avtomobil</div>
+        <div class="cell-main">${car ? carVisual(car) : ''}<div><div class="cell-title">${esc(car?.brand || '—')} ${esc(car?.model || '')}</div><div class="cell-sub mono">${esc(car?.plate || '')}</div></div></div>
+        <div class="tiny muted" style="margin-top:9px">${esc(car?.category || '')} &middot; ${car?.year || ''} &middot; ${esc(car?.transmission || '')}</div>
+      </div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:13px">
+        <div class="tiny muted" style="text-transform:uppercase;letter-spacing:.6px;font-weight:700;font-size:9px;margin-bottom:8px">Mijoz</div>
+        <div class="cell-main"><div class="avatar ${avatarTone(customer?.id || '')}" style="width:32px;height:32px;font-size:10px">${esc(initials(customer?.fullName || '?'))}</div><div><div class="cell-title">${esc(customer?.fullName || '—')}</div><div class="cell-sub">${esc(customer?.phone || '')}</div></div></div>
+        <div class="tiny muted" style="margin-top:9px">${esc(customer?.passport || '')} &middot; ${esc(customer?.license || '')}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden">
+      <div style="padding:10px 13px;border-bottom:1px solid var(--line-2)"><div class="tiny muted">Boshlanish</div><div style="font-weight:650;margin-top:2px">${fmtDate(rental.startDate)}</div></div>
+      <div style="padding:10px 13px;border-bottom:1px solid var(--line-2);border-left:1px solid var(--line-2)"><div class="tiny muted">Qaytarish sanasi</div><div style="font-weight:650;margin-top:2px">${fmtDate(rental.endDate)}</div></div>
+      <div style="padding:10px 13px;border-bottom:1px solid var(--line-2)"><div class="tiny muted">Muddat</div><div style="font-weight:650;margin-top:2px">${rental.days} kun</div></div>
+      <div style="padding:10px 13px;border-bottom:1px solid var(--line-2);border-left:1px solid var(--line-2)"><div class="tiny muted">Garov</div><div style="font-weight:650;margin-top:2px">${fmtMoney(rental.deposit)}</div></div>
+      <div style="padding:10px 13px"><div class="tiny muted">Asosiy summa</div><div style="font-weight:650;margin-top:2px">${fmtMoney(rental.dailyPrice * rental.days)}</div></div>
+      <div style="padding:10px 13px;border-left:1px solid var(--line-2)"><div class="tiny muted">Kechikish / zarar</div><div style="font-weight:650;margin-top:2px;color:${(rental.lateFee || rental.damageFee) ? 'var(--red)' : ''}">${fmtMoney((rental.lateFee || 0) + (rental.damageFee || 0))}</div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;border-radius:12px;background:#f8fafd;border:1px dashed #dbe3ef">
+      <div><div class="tiny muted">Yakuniy summa</div><div style="font-size:17px;font-weight:750;margin-top:2px">${fmtMoney(total)}</div></div>
+      <div style="text-align:right"><div class="tiny muted">To'langan / qarz</div><div style="font-size:13px;font-weight:700;margin-top:2px">${fmtMoney(paid)} <span style="color:${debt ? 'var(--red)' : 'var(--green)'}">/ ${debt ? fmtMoney(debt) : '0 so\'m'}</span></div></div>
+    </div>
+    <div style="margin-top:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px"><div style="font-size:11px;font-weight:700">To'lovlar tarixi</div><button class="link-btn" type="button" id="detailAddPayment">+ To'lov qo'shish</button></div>
+      <div style="border:1px solid var(--line);border-radius:11px;overflow:hidden">
+        ${payments.length ? payments.map((p) => `<div style="display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid var(--line-2);font-size:11px"><span class="mono" style="color:var(--muted)">${esc(p.id)}</span><span>${fmtDate(p.date)}</span><span class="badge muted">${esc(p.method)}</span><b style="margin-left:auto">${fmtMoney(p.amount)}</b></div>`).join('') : '<div style="padding:14px;text-align:center;font-size:11px;color:var(--muted-2)">Hozircha to\'lov qayd etilmagan</div>'}
+      </div>
+    </div>
+    ${rental.notes ? `<div style="margin-top:12px;font-size:10.5px;color:var(--muted);line-height:1.5"><b>Izoh:</b> ${esc(rental.notes)}</div>` : ''}`;
+  const modal = openModal({
+    title: 'Ijara shartnomasi tafsilotlari',
+    subtitle: `${rental.id} · ${fmtDate(rental.startDate)} — ${fmtDate(rental.endDate)}`,
+    body,
+    size: 'wide',
+    footer: `<button class="btn" type="button" data-close>Yopish</button>${rental.status === 'active' ? `<button class="btn btn-primary" type="button" id="detailReturnBtn"><svg class="ico ico-sm"><use href="#i-check"/></svg>Qaytarish</button>` : ''}${debt > 0 ? `<button class="btn btn-accent" type="button" id="detailPayBtn"><svg class="ico ico-sm"><use href="#i-wallet"/></svg>To'lov</button>` : ''}`
+  });
+  const payBtn = $('#detailPayBtn', modal);
+  const returnBtn = $('#detailReturnBtn', modal);
+  const addPaymentLink = $('#detailAddPayment', modal);
+  if (payBtn) payBtn.addEventListener('click', () => openPaymentForm(rental.id));
+  if (returnBtn) returnBtn.addEventListener('click', () => openReturnForm(rental.id));
+  if (addPaymentLink) addPaymentLink.addEventListener('click', () => openPaymentForm(rental.id));
+}
+
+/* ---------------- Navigatsiya ---------------- */
+function navigate(page, updateHash = true) {
+  if (!PAGE_META[page]) page = 'dashboard';
+  state.page = page;
+  $$('.nav-item').forEach((item) => item.classList.toggle('active', item.dataset.page === page));
+  $$('.page').forEach((section) => section.classList.toggle('active', section.id === 'page-' + page));
+  const [title, subtitle] = PAGE_META[page];
+  $('#pageTitle').textContent = title;
+  $('#pageSubtitle').textContent = subtitle;
+  if (updateHash) history.replaceState(null, '', '#' + page);
+  $('#sidebar').classList.remove('open');
+  $('#sidebarOverlay').classList.remove('show');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------------- Hodisalar ---------------- */
+$('#mainNav').addEventListener('click', (event) => {
+  const item = event.target.closest('.nav-item');
+  if (item) navigate(item.dataset.page);
+});
+document.addEventListener('click', (event) => {
+  const goto = event.target.closest('[data-goto]');
+  if (goto) navigate(goto.dataset.goto);
+  const tab = event.target.closest('[data-tab]');
+  if (tab) {
+    state.rentalTab = tab.dataset.tab;
+    $$('#rentalTabs .tab').forEach((button) => button.classList.toggle('active', button === tab));
+    renderRentals();
+  }
+});
+
+$('#quickRentalBtn').addEventListener('click', () => openRentalForm());
+$('#addRentalBtn').addEventListener('click', () => openRentalForm());
+$('#addCarBtn').addEventListener('click', () => openCarForm());
+$('#addCustomerBtn').addEventListener('click', () => openCustomerForm());
+$('#addPaymentBtn').addEventListener('click', () => openPaymentForm());
+$('#resetDataBtn').addEventListener('click', () => {
+  openConfirm({
+    title: 'Demo ma\'lumotlarni tiklash',
+    subtitle: 'Barcha o\'zgarishlar o\'chiriladi',
+    message: 'Brauzerda saqlangan barcha avtomobillar, mijozlar, ijaralar va to\'lovlar o\'chirilib, boshlang\'ich demo ma\'lumotlar qayta yuklanadi. Davom etasizmi?',
+    confirmText: 'Tiklash',
+    onConfirm: () => {
+      resetDatabase();
+      renderAll();
+      showToast('Demo ma\'lumotlar boshlang\'ich holatga qaytarildi.', 'Tiklandi');
+    }
+  });
+});
+
+$('#carSearch').addEventListener('input', (event) => { state.carSearch = event.target.value; renderCars(); });
+$('#carStatusFilter').addEventListener('change', (event) => { state.carStatus = event.target.value; renderCars(); });
+$('#carCategoryFilter').addEventListener('change', (event) => { state.carCategory = event.target.value; renderCars(); });
+$('#customerSearch').addEventListener('input', (event) => { state.customerSearch = event.target.value; renderCustomers(); });
+$('#rentalSearch').addEventListener('input', (event) => { state.rentalSearch = event.target.value; renderRentals(); });
+$('#paymentSearch').addEventListener('input', (event) => { state.paymentSearch = event.target.value; renderPayments(); });
+$('#paymentMethodFilter').addEventListener('change', (event) => { state.paymentMethod = event.target.value; renderPayments(); });
+
+$('#mobileMenuBtn').addEventListener('click', () => {
+  $('#sidebar').classList.add('open');
+  $('#sidebarOverlay').classList.add('show');
+});
+$('#sidebarOverlay').addEventListener('click', () => {
+  $('#sidebar').classList.remove('open');
+  $('#sidebarOverlay').classList.remove('show');
+});
+
+document.addEventListener('click', (event) => {
+  const actionButton = event.target.closest('[data-action]');
+  if (!actionButton) return;
+  const action = actionButton.dataset.action;
+  const id = actionButton.dataset.id;
+  if (action === 'edit-car') return openCarForm(id);
+  if (action === 'rent-car') return openRentalForm(id);
+  if (action === 'view-rental') return openRentalDetails(id);
+  if (action === 'return-rental') return openReturnForm(id);
+  if (action === 'pay-rental') return openPaymentForm(id);
+  if (action === 'edit-customer') return openCustomerForm(id);
+  if (action === 'rent-customer') return openRentalForm(null, id);
+  if (action === 'delete-car') {
+    const car = getCar(id);
+    if (!car) return;
+    if (activeRentalsForCar(car.id).length) {
+      showToast('Bu avtomobil bo\'yicha faol ijara mavjud. Avval uni yakunlang.', 'O\'chirish mumkin emas', 'error');
+      return;
+    }
+    return openConfirm({
+      title: 'Avtomobilni o\'chirish',
+      subtitle: car.brand + ' ' + car.model,
+      message: `${esc(car.brand)} ${esc(car.model)} (${esc(car.plate)}) avtoparkdan o'chiriladi. Bu amalni qaytarib bo'lmaydi.`,
+      confirmText: 'O\'chirish',
+      onConfirm: () => {
+        DB.cars = DB.cars.filter((item) => item.id !== car.id);
+        renderAll();
+        showToast('Avtomobil avtoparkdan o\'chirildi.', 'O\'chirildi');
+      }
+    });
+  }
+  if (action === 'delete-customer') {
+    const customer = getCustomer(id);
+    if (!customer) return;
+    if (activeRentalsForCustomer(customer.id).length) {
+      showToast('Mijozning faol ijarasi mavjud. Avval shartnomalarni yakunlang.', 'O\'chirish mumkin emas', 'error');
+      return;
+    }
+    return openConfirm({
+      title: 'Mijozni o\'chirish',
+      subtitle: customer.fullName,
+      message: `${esc(customer.fullName)} mijozlar bazasidan o'chiriladi. Uning tarixiy ijaralari hisobotlarda saqlanib qoladi.`,
+      confirmText: 'O\'chirish',
+      onConfirm: () => {
+        DB.customers = DB.customers.filter((item) => item.id !== customer.id);
+        renderAll();
+        showToast('Mijoz bazadan o\'chirildi.', 'O\'chirildi');
+      }
+    });
+  }
+  if (action === 'delete-payment') {
+    const payment = DB.payments.find((p) => p.id === id);
+    if (!payment) return;
+    return openConfirm({
+      title: 'To\'lovni o\'chirish',
+      subtitle: payment.id,
+      message: `${fmtMoney(payment.amount)} miqdoridagi to'lov o'chiriladi va ijara qarzdorligi qayta hisoblanadi.`,
+      confirmText: 'O\'chirish',
+      onConfirm: () => {
+        DB.payments = DB.payments.filter((item) => item.id !== payment.id);
+        renderAll();
+        showToast('To\'lov o\'chirildi.', 'O\'chirildi');
+      }
+    });
+  }
+});
+
+$('#exportCsvBtn').addEventListener('click', () => {
+  const rows = [['Ijara ID', 'Avtomobil', 'Davlat raqami', 'Mijoz', 'Boshlanish', 'Qaytarish', 'Kunlar', 'Summa', 'To\'langan', 'Qarz', 'Holat']];
+  DB.rentals.forEach((rental) => {
+    const car = getCar(rental.carId);
+    const customer = getCustomer(rental.customerId);
+    rows.push([
+      rental.id,
+      car ? car.brand + ' ' + car.model : '—',
+      car?.plate || '—',
+      customer?.fullName || '—',
+      rental.startDate,
+      rental.endDate,
+      rental.days,
+      rentalTotal(rental),
+      paidFor(rental.id),
+      debtFor(rental),
+      rental.status === 'returned' ? 'Qaytarilgan' : isOverdue(rental) ? 'Muddati o\'tgan' : 'Faol'
+    ]);
+  });
+  const csv = '\uFEFF' + rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'avtoijara_hisobot_' + todayISO() + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  showToast('Ijara hisoboti CSV formatida yuklab olindi.', 'Eksport');
+});
+$('#printReportBtn').addEventListener('click', () => window.print());
+
+$('#modalRoot').addEventListener('click', (event) => {
+  if (event.target.closest('[data-close]') || event.target.classList.contains('modal-backdrop')) closeModal();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') closeModal();
+});
+
+/* ---------------- Ishga tushirish ---------------- */
+const hashPage = location.hash.replace('#', '');
+renderAll();
+navigate(PAGE_META[hashPage] ? hashPage : 'dashboard', false);
+window.addEventListener('hashchange', () => {
+  const page = location.hash.replace('#', '');
+  if (PAGE_META[page]) navigate(page, false);
+});
+</script>
+</body>
+</html>

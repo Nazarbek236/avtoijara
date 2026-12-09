@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  html-validation:
+    name: HTML validatsiya
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodni olish
+        uses: actions/checkout@v4
+
+      - name: Node.js 20 o'rnatish
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: HTML validatsiya
+        run: npx --yes html-validate@8 index.html
+
+      - name: Ilova faylini tekshirish
+        run: |
+          test -s index.html
+          grep -q "AvtoIjara" index.html
+          echo "index.html mavjud va asosiy sarlavhani o'z ichiga oladi."

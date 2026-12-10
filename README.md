@@ -179,13 +179,13 @@ avtoijara/
 
 | № | Hisobot | Fayl |
 |---|---------|------|
-| L1 | Loyiha xartiyasi va GitHub sozlash | `docs/L1_Loyiha_xartiyasi_va_GitHub.docx` |
-| L2 | User story va Planning Poker | `docs/L2_User_story_va_Planning_Poker.docx` |
-| L3 | Sprint backlog va Pull Request | `docs/L3_Sprint_backlog_va_Pull_Request.docx` |
-| L4 | Gantt diagrammasi va risk registri | `docs/L4_Gantt_va_Risk_registri.docx` |
-| L5 | Code review va CI | `docs/L5_Code_review_va_CI.docx` |
-| L6 | Sprint retrospektivi va Burndown | `docs/L6_Sprint_retrospektiv_va_Burndown.docx` |
-| L7 | COCOMO, MLOps va yakuniy himoya | `docs/L7_COCOMO_MLOps_va_yakuniy_himoya.docx` |
+| L1 | Loyiha xartiyasi va GitHub sozlash | [L1_Loyiha_xartiyasi_va_GitHub.docx](docs/L1_Loyiha_xartiyasi_va_GitHub.docx) |
+| L2 | User story va Planning Poker | [L2_User_story_va_Planning_Poker.docx](docs/L2_User_story_va_Planning_Poker.docx) |
+| L3 | Sprint backlog va Pull Request | [L3_Sprint_backlog_va_Pull_Request.docx](docs/L3_Sprint_backlog_va_Pull_Request.docx) |
+| L4 | Gantt diagrammasi va risk registri | [L4_Gantt_va_Risk_registri.docx](docs/L4_Gantt_va_Risk_registri.docx) |
+| L5 | Code review va CI | [L5_Code_review_va_CI.docx](docs/L5_Code_review_va_CI.docx) |
+| L6 | Sprint retrospektivi va Burndown | [L6_Sprint_retrospektiv_va_Burndown.docx](docs/L6_Sprint_retrospektiv_va_Burndown.docx) |
+| L7 | COCOMO, MLOps va yakuniy himoya | [L7_COCOMO_MLOps_va_yakuniy_himoya.docx](docs/L7_COCOMO_MLOps_va_yakuniy_himoya.docx) |
 
 ---
 
